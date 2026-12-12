@@ -14,7 +14,8 @@ import BaseLayout from './BaseLayout.jsx';
  *
  * Role layouts pass sidebarLabel, sidebarNav, notificationsUrl (or
  * topbarButton), accountAvatar (optional) and accountLinks. Pages pass
- * title, pageTitle, heading, intro, actions and children.
+ * title, pageTitle, heading, intro, actions and children. A page without
+ * a heading has no page header (it then provides its own <h1>).
  */
 export default function AppShell({
   title, pageTitle, heading, intro = null, actions = null, children,
@@ -92,13 +93,15 @@ export default function AppShell({
 
           <div className="app-content">
             <InlineMessages />
-            <div className="app-page-header">
-              <div>
-                <h1 className="app-page-title">{heading}</h1>
-                {intro}
+            {heading && (
+              <div className="app-page-header">
+                <div>
+                  <h1 className="app-page-title">{heading}</h1>
+                  {intro}
+                </div>
+                <div className="app-page-actions">{actions}</div>
               </div>
-              <div className="app-page-actions">{actions}</div>
-            </div>
+            )}
             {children}
           </div>
         </div>

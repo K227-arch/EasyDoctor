@@ -12,9 +12,16 @@ from django.urls import clear_url_caches, reverse
 
 import config.urls
 from accounts.models import User
+from appointments.models import Appointment, AppointmentStatus
+from appointments.services import accept_appointment
+from notifications.models import Notification
+from services.models import ServiceCategory
 from patients.test_dashboard import PASSWORD, PatientDashboardTestCase, Practice, Title, service, tomorrow
 
 SEARCH_URL = '/api/patient/professionals/'
+DASHBOARD_URL = '/api/patient/dashboard/'
+CATEGORIES_URL = '/api/service-categories/'
+NOTIFICATIONS_URL = '/api/patient/notifications/'
 
 
 class CsrfClientMixin:
@@ -219,6 +226,126 @@ class ProfessionalSearchApiTests(PatientDashboardTestCase):
                          str(service('Wound cleaning').pk))
 
 
+class DashboardApiTests(PatientDashboardTestCase):
+    def test_access(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(DASHBOARD_URL).status_code, 401)
+        self.client.force_login(self.make_professional('Akello').user)
+        self.assertEqual(self.client.get(DASHBOARD_URL).status_code, 403)
+
+    def test_same_counts_and_visits_as_the_old_page_plus_completed(self):
+        pro = self.make_professional('Akello', slots=4)
+        slots = list(pro.availability_slots.order_by('date'))
+        pending = self.book(pro, slot=slots[0])
+        accepted = self.book(pro, slot=slots[1])
+        accept_appointment(pro.user, accepted)
+        done = self.book(pro, slot=slots[2])
+        Appointment.objects.filter(pk=done.pk).update(status=AppointmentStatus.COMPLETED)
+        self.book(self.make_professional('Opio'), patient=self.make_patient('other@example.com'))
+
+        data = self.client.get(DASHBOARD_URL).json()
+        self.assertTrue(data['has_profile'])
+        self.assertEqual(data['stats'], {'upcoming': 1, 'pending': 1, 'completed': 1})
+        old = self.client.get(reverse('patients:dashboard')).context
+        self.assertEqual(data['stats'], old['stats'])
+        self.assertEqual([v['id'] for v in data['next_visits']], [a.pk for a in old['next_visits']])
+        self.assertEqual([v['id'] for v in data['next_visits']], [pending.pk, accepted.pk])
+
+        row = data['next_visits'][0]
+        self.assertEqual(row['service'], 'Dressing changes')
+        self.assertEqual(row['professional'], 'Grace Akello')
+        self.assertEqual((row['status'], row['status_label']), ('pending', 'Pending'))
+        self.assertEqual(row['date'], slots[0].date.isoformat())
+        self.assertEqual(row['day'], slots[0].date.strftime('%d'))
+        self.assertEqual(row['month'], slots[0].date.strftime('%b'))
+        self.assertEqual((row['start_time'], row['end_time']), ('09:00', '11:00'))
+        self.assertEqual(row['location'], f'{pending.address}, {pending.district}')
+        self.assertIn('no-cache', self.client.get(DASHBOARD_URL)['Cache-Control'])
+
+    def test_patient_without_profile(self):
+        self.client.force_login(self.make_patient('new@example.com', with_profile=False))
+        data = self.client.get(DASHBOARD_URL).json()
+        self.assertEqual(data, {'has_profile': False, 'stats': {'upcoming': 0, 'pending': 0, 'completed': 0},
+                                'next_visits': []})
+
+
+class ServiceCategoriesApiTests(PatientDashboardTestCase):
+    def test_public_and_same_catalogue_as_the_old_pages(self):
+        self.client.logout()
+        response = self.client.get(CATEGORIES_URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('no-cache', response['Cache-Control'])
+        categories = response.json()['categories']
+        self.assertEqual([c['name'] for c in categories],
+                         list(ServiceCategory.objects.active().values_list('name', flat=True)))
+        self.assertEqual(len(categories), 9)
+
+        self.client.force_login(self.patient)
+        old = self.client.get(reverse('patients:find-healthcare')).context['categories']
+        for mine, theirs in zip(categories, old):
+            self.assertEqual(mine['id'], theirs.pk)
+            self.assertEqual(mine['icon'], theirs.icon)
+            self.assertEqual([s['id'] for s in mine['services']], [s.pk for s in theirs.active_services])
+        dressing = next(c for c in categories if c['name'] == 'Wound Care and Dressing')
+        self.assertEqual(dressing['icon'], 'bi-bandaid')
+        self.assertIn(service('Dressing changes').pk, [s['id'] for s in dressing['services']])
+
+    def test_inactive_category_is_hidden_and_description_is_truncated(self):
+        ServiceCategory.objects.filter(name='Injections').update(is_active=False)
+        ServiceCategory.objects.filter(name='Postpartum Care').update(description=' '.join(['word'] * 30))
+        categories = self.client.get(CATEGORIES_URL).json()['categories']
+        self.assertNotIn('Injections', [c['name'] for c in categories])
+        postpartum = next(c for c in categories if c['name'] == 'Postpartum Care')
+        self.assertEqual(postpartum['description'], ' '.join(['word'] * 22) + '…')
+
+
+class NotificationsApiTests(PatientDashboardTestCase):
+    def test_access(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(NOTIFICATIONS_URL).status_code, 401)
+        self.client.force_login(self.make_professional('Akello').user)
+        self.assertEqual(self.client.get(NOTIFICATIONS_URL).status_code, 403)
+
+    def test_own_notifications_with_appointment_summary_and_unread_filter(self):
+        pro = self.make_professional('Akello')
+        appointment = self.book(pro)  # sends "Appointment request submitted" to the patient
+        accept_appointment(pro.user, appointment)
+        self.notify(self.patient, 'Old news', is_read=True)
+        self.notify(self.make_patient('other@example.com'), 'Not mine')
+
+        data = self.client.get(NOTIFICATIONS_URL).json()
+        mine = Notification.objects.filter(recipient=self.patient)
+        self.assertEqual(data['unread_count'], mine.filter(is_read=False).count())
+        self.assertEqual([n['id'] for n in data['page']['results']], list(mine.values_list('pk', flat=True)))
+        self.assertNotIn('Not mine', [n['title'] for n in data['page']['results']])
+
+        # notify() also uses the accepted type, so pick the one linked to the appointment.
+        accepted = next(n for n in data['page']['results']
+                        if n['type'] == 'appointment_accepted' and n['appointment'])
+        self.assertFalse(accepted['is_read'])
+        self.assertEqual(accepted['appointment']['id'], appointment.pk)
+        self.assertEqual(accepted['appointment']['professional'], 'Grace Akello')
+        self.assertEqual(accepted['appointment']['service'], 'Dressing changes')
+        self.assertTrue(accepted['appointment']['when'].endswith(', 09:00'))
+        self.assertNotIn('Kampala', accepted['appointment']['when'])
+
+        unread = self.client.get(NOTIFICATIONS_URL, {'show': 'unread'}).json()
+        self.assertTrue(unread['show_unread'])
+        self.assertTrue(all(not n['is_read'] for n in unread['page']['results']))
+
+    def test_marking_read_through_the_page_endpoint_with_the_csrf_header(self):
+        note = self.notify(self.patient, 'Hello')
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.patient)
+        client.get('/api/auth/me/')
+        token = client.cookies['csrftoken'].value
+        response = client.post(reverse('patients:notification-read', args=[note.pk]), HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 302)
+        note.refresh_from_db()
+        self.assertTrue(note.is_read)
+        self.assertEqual(client.get(NOTIFICATIONS_URL).json()['unread_count'], 0)
+
+
 class ReactServingTests(PatientDashboardTestCase):
     """With REACT_FRONTEND on, React answers the migrated pages but never /admin/, /api/ or /static/."""
 
@@ -244,11 +371,12 @@ class ReactServingTests(PatientDashboardTestCase):
         with tempfile.TemporaryDirectory() as tmp, \
                 override_settings(REACT_FRONTEND=True, REACT_BUILD_DIR=Path(tmp), ROOT_URLCONF='config.urls'):
             self._enable(tmp)
-            for url in ('/accounts/login/', '/patient/professionals/'):
+            for url in ('/', '/accounts/login/', '/patient/dashboard/', '/patient/find-healthcare/',
+                        '/patient/notifications/', '/patient/professionals/'):
                 response = self.client.get(url)
                 self.assertContains(response, 'REACT', status_code=200)
             # Not migrated yet: still the Django page.
-            self.assertTemplateUsed(self.client.get(reverse('patients:dashboard')), 'patients/dashboard.html')
+            self.assertTemplateUsed(self.client.get(reverse('patients:appointments')), 'patients/appointments.html')
             # Unknown paths go to React's not-found page with status 404.
             self.assertContains(self.client.get('/no-such-page/'), 'REACT', status_code=404)
             # Reserved paths are never swallowed by the catch-all.
