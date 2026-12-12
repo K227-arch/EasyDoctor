@@ -4,8 +4,11 @@ The EasyDoctor pages are moving from Django templates to React, one page at
 a time, without changing how they look. Django remains the backend: React
 gets its data from the JSON API in `BACKEND/api/`.
 
-**Migrated so far:** `/` (home), `/accounts/login/`, `/patient/appointments/`, `/patient/dashboard/`, `/patient/find-healthcare/`, `/patient/notifications/` and `/patient/professionals/`. Every
-other page is still a Django template.
+**Migrated so far:** `/` (home), `/accounts/login/`, `/patient/appointments/`, `/patient/dashboard/`, `/patient/find-healthcare/`, `/patient/notifications/`, `/patient/professionals/`, the booking flow
+(a professional's profile `/patient/professionals/<id>/` with prices and booking fees, the booking form
+`/patient/professionals/<id>/request/` with the map location picker, and the booking fee waiting page
+`/patient/payments/<reference>/`) and the appointment chat (`/patient/appointments/<id>/chat/`,
+`/professional/appointments/<id>/chat/`). Every other page is still a Django template.
 
 ## Stack
 

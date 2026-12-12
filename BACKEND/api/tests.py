@@ -415,7 +415,10 @@ class ReactServingTests(PatientDashboardTestCase):
                 override_settings(REACT_FRONTEND=True, REACT_BUILD_DIR=Path(tmp), ROOT_URLCONF='config.urls'):
             self._enable(tmp)
             for url in ('/', '/accounts/login/', '/patient/dashboard/', '/patient/find-healthcare/',
-                        '/patient/notifications/', '/patient/professionals/', '/patient/appointments/'):
+                        '/patient/notifications/', '/patient/professionals/', '/patient/appointments/',
+                        '/patient/professionals/1/', '/patient/professionals/1/request/',
+                        '/patient/payments/756ac553-1234-4abc-8def-0123456789ab/',
+                        '/patient/appointments/1/chat/'):
                 response = self.client.get(url)
                 self.assertContains(response, 'REACT', status_code=200)
             # Not migrated yet: still the Django page.

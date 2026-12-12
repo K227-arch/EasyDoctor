@@ -29,6 +29,8 @@ urlpatterns = [
     path('appointments/', views.appointments, name='appointments'),
     path('appointments/<int:pk>/', views.appointment_detail, name='appointment-detail'),
     path('appointments/<int:pk>/cancel/', views.appointment_cancel, name='appointment-cancel'),
+    # Booking payments (read-only)
+    path('payments/', views.payments, name='payments'),
     # Notifications (read-only) and reports
     path('notifications/', views.notifications, name='notifications'),
     path('reports/', views.reports, name='reports'),

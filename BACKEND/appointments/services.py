@@ -53,7 +53,7 @@ def _professional_profile(user):
 def visible_appointments(acting_user):
     """The appointments this user may see: their own as patient or professional."""
     base = Appointment.objects.select_related(
-        'patient__user', 'professional__user', 'service__category', 'slot',
+        'patient__user', 'professional__user', 'service__category', 'slot', 'booking_payment',
     )
     if patient := _patient_profile(acting_user):
         return base.filter(patient=patient)

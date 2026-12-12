@@ -28,6 +28,11 @@ REACT_PAGES = [
     'patient/find-healthcare/',
     'patient/notifications/',
     'patient/professionals/',
+    'patient/professionals/<int:pk>/',
+    'patient/professionals/<int:pk>/request/',
+    'patient/payments/<uuid:reference>/',
+    'patient/appointments/<int:pk>/chat/',
+    'professional/appointments/<int:pk>/chat/',
     # Administrator dashboard: hospital management
     'administration/hospitals/',
     'administration/hospitals/new/',
@@ -50,7 +55,7 @@ def _index_html():
 @never_cache
 @require_safe
 def react_app(request, *, status=200, **url_kwargs):
-    # url_kwargs: values from the page's URL pattern (e.g. pk); React reads them itself.
+    # url_kwargs: the page's own URL parts (e.g. pk); React reads them from the URL.
     html = _index_html()
     if html is None:
         return HttpResponse(

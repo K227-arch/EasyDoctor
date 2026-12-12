@@ -30,6 +30,7 @@ VIEW_PERMISSIONS = {
     'services': 'services.view_servicecategory',
     'appointments': 'appointments.view_appointment',
     'notifications': 'notifications.view_notification',
+    'payments': 'payments.view_bookingpayment',
 }
 
 # Action -> permission needed to perform it.

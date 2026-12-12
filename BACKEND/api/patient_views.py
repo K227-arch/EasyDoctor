@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from messaging import services as messaging_services
 from appointments.models import AppointmentStatus
 from appointments.services import patient_appointments
 from notifications.models import Notification, NotificationType
@@ -207,6 +208,31 @@ def appointment_item(appointment):
         'cancelled_by': appointment.get_cancelled_by_display().lower() if appointment.cancelled_by else '',
         'cancelled_on': dateformat.format(timezone.localtime(appointment.cancelled_at), 'j M Y') if appointment.cancelled_at else '',
         'cancellation_reason': appointment.cancellation_reason,
+        'booking_payment': _booking_receipt(appointment),
+        'chat': _chat_link(appointment),
+    }
+
+
+def _booking_receipt(appointment):
+    """The paid booking fee, as the old card's receipt line (or None)."""
+    payment = getattr(appointment, 'booking_payment', None)
+    if payment is None or payment.paid_at is None:
+        return None
+    return {
+        'amount': payment.amount,
+        'paid_on': dateformat.format(timezone.localtime(payment.paid_at), 'j M Y'),
+        'reference': payment.display_reference,
+    }
+
+
+def _chat_link(appointment):
+    """The appointment's chat (once the professional has accepted), with unread messages; or None."""
+    if not messaging_services.can_read(appointment):
+        return None
+    patient = appointment.patient.user
+    return {
+        'url': messaging_services.chat_url(appointment, patient),
+        'unread': messaging_services.unread_messages(patient, appointment),
     }
 
 

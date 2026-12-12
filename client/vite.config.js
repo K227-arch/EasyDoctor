@@ -45,6 +45,8 @@ export default defineConfig(({ command }) => ({
       '/api': toDjango,
       '/static': toDjango,
       '/media': toDjango,
+      // Chat photos, served by Django only to the two people in the chat.
+      '/messaging': toDjango,
       // The Django admin only: a plain '/admin' key would also catch
       // /administration/... (keys are prefixes) and skip the React check below.
       '^/admin(/|$)': toDjango,

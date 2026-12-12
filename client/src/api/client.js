@@ -40,6 +40,24 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   return data;
 }
 
+/* A multipart POST (e.g. a message with a photo); answers like api(). */
+export async function apiForm(path, formData) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    credentials: 'same-origin',
+    body: formData,
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) throw new ApiError(response.status, data);
+  return data;
+}
+
 /*
  * POST a file (multipart/form-data) to the JSON API. The browser sets the
  * Content-Type with its boundary; the CSRF token goes in the header.

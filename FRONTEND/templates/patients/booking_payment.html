@@ -1,0 +1,110 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}Booking fee | EasyDoctor{% endblock %}
+{% block page_title %}Booking fee{% endblock %}
+{% block page_heading %}Confirm your booking{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="ed-card" data-payment
+             data-status-url="{% url 'patients:booking-payment-status' payment.reference %}"
+             data-state="{{ payment_state.state }}">
+            <div data-payment-waiting {% if payment_state.state != 'waiting' %}hidden{% endif %}>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="spinner-border text-secondary" role="status" aria-hidden="true"></div>
+                    <h2 class="card-title-ed mb-0">Approve the payment on your phone</h2>
+                </div>
+            </div>
+            <div data-payment-unbooked {% if payment_state.state != 'paid_unbooked' %}hidden{% endif %}>
+                <h2 class="card-title-ed"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Payment received, booking not made</h2>
+            </div>
+
+            <p data-payment-message role="status" aria-live="polite">{{ payment_state.message }}</p>
+
+            <div data-payment-waiting {% if payment_state.state != 'waiting' %}hidden{% endif %}>
+                <p class="mb-2"><strong>Time left to approve: <span data-payment-countdown data-seconds-left="{{ payment_state.seconds_left|default:0 }}">{{ payment_state.seconds_left|default:0 }} seconds</span></strong></p>
+                <p class="text-muted-ed small">No request on your phone yet? Make sure it is on and has network, and that this number is registered for MTN MoMo or Airtel Money. If it is not approved within a minute, the payment fails and you can try again.</p>
+            </div>
+            <div data-payment-unbooked {% if payment_state.state != 'paid_unbooked' %}hidden{% endif %}>
+                <hr>
+                {% include "partials/_payment_support.html" with reference=payment.display_reference %}
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <aside class="ed-card">
+            <h2 class="card-title-ed">Booking</h2>
+            <dl class="mb-0">
+                <dt>Professional</dt><dd>{{ payment.professional.user.get_full_name }}</dd>
+                <dt>Service</dt><dd>{{ payment.service.name }}</dd>
+                <dt>Time</dt><dd>{{ payment.slot.date|date:"D j M Y" }}, {{ payment.slot.start_time|time:"H:i" }}–{{ payment.slot.end_time|time:"H:i" }}</dd>
+                <dt>Booking fee</dt><dd>UGX {{ payment.amount|floatformat:"0g" }} ({{ payment.fee_percent }}% of UGX {{ payment.service_price|floatformat:"0g" }}), non-refundable</dd>
+                <dt>Payment reference</dt><dd>{{ payment.display_reference }}</dd>
+            </dl>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* Ask the server every few seconds whether the booking fee has been paid. */
+(function () {
+    var root = document.querySelector('[data-payment]');
+    if (!root || root.dataset.state !== 'waiting') return;
+    var message = root.querySelector('[data-payment-message]');
+    var countdown = root.querySelector('[data-payment-countdown]');
+    var deadline = Date.now() + parseInt(countdown.dataset.secondsLeft || '0', 10) * 1000;
+    var ticker;
+
+    function tick() {
+        var left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+        var minutes = Math.floor(left / 60);
+        var seconds = left % 60;
+        countdown.textContent = minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+        if (left === 0) {
+            clearInterval(ticker);
+            countdown.textContent = '0:00';
+            check(); // the server marks it as not approved in time
+        }
+    }
+    ticker = setInterval(tick, 1000);
+    tick();
+
+    function show(state) {
+        root.querySelectorAll('[data-payment-waiting]').forEach(function (el) { el.hidden = state !== 'waiting'; });
+        root.querySelectorAll('[data-payment-unbooked]').forEach(function (el) { el.hidden = state !== 'paid_unbooked'; });
+    }
+
+    function check() {
+        fetch(root.dataset.statusUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                message.textContent = data.message;
+                if ((data.state === 'paid' || data.state === 'failed') && data.next_url) {
+                    window.location.href = data.next_url;
+                    return;
+                }
+                show(data.state);
+                if (data.state === 'waiting') {
+                    if (typeof data.seconds_left === 'number') deadline = Date.now() + data.seconds_left * 1000;
+                    schedule();
+                } else {
+                    clearInterval(ticker); // stop the countdown; the spinner is hidden by show()
+                }
+            })
+            .catch(schedule);
+    }
+
+    var pending;
+    function schedule() {
+        clearTimeout(pending);
+        // Check every second once time is up, so the page moves on promptly.
+        pending = setTimeout(check, Date.now() >= deadline ? 1000 : 4000);
+    }
+
+    schedule();
+})();
+</script>
+{% endblock %}

@@ -27,13 +27,37 @@
             <fieldset class="form-section">
                 <legend class="form-section-title">Where and how to reach you</legend>
                 <div class="row g-3">
+                    <div class="col-12">{% include "partials/_location_picker.html" with address_id=form.address.id_for_label district_id=form.district.id_for_label %}</div>
                     <div class="col-12">{% include "partials/_form_field.html" with field=form.address %}</div>
                     <div class="col-md-6">{% include "partials/_form_field.html" with field=form.district %}</div>
                     <div class="col-md-6">{% include "partials/_form_field.html" with field=form.contact_number %}</div>
                     <div class="col-12">{% include "partials/_form_field.html" with field=form.notes %}</div>
                 </div>
             </fieldset>
-            <button type="submit" class="btn btn-ed-primary btn-lg">Send request</button>
+            {% if payments_enabled %}
+                <fieldset class="form-section">
+                    <legend class="form-section-title">Booking fee</legend>
+                    <div class="notice">
+                        <i class="bi bi-phone" aria-hidden="true"></i>
+                        <div>
+                            <p class="mb-1">To confirm your booking, you pay a <strong>booking fee of {{ booking_fee_percent }}% of the service price</strong> by MTN or Airtel Mobile Money. The amount for each service is shown in the list above.</p>
+                            <p class="mb-0"><strong>The booking fee is non-refundable.</strong> It is not returned if you cancel, if the professional declines or cancels, or if the visit does not take place. Your request is only sent to {{ professional.user.first_name }} once the fee is paid.</p>
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        {{ form.accept_fee }}
+                        <label class="form-check-label" for="{{ form.accept_fee.id_for_label }}">{{ form.accept_fee.label }}</label>
+                        {% if form.accept_fee.errors %}
+                            <div class="invalid-feedback d-block" id="{{ form.accept_fee.auto_id }}_error">
+                                {% for error in form.accept_fee.errors %}<i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn btn-ed-primary btn-lg">Pay booking fee and send request</button>
+            {% else %}
+                <button type="submit" class="btn btn-ed-primary btn-lg">Send request</button>
+            {% endif %}
         </form>
     </div>
     <div class="col-xl-4">
@@ -48,6 +72,7 @@
             <hr>
             <h2 class="card-title-ed">What happens next</h2>
             <ol class="steps-list">
+                {% if payments_enabled %}<li>You approve the booking fee on your phone with your mobile money PIN.</li>{% endif %}
                 <li>Your request is sent to {{ professional.user.first_name }} and shows as <strong>Pending</strong>.</li>
                 <li>They accept or decline it. You will get a notification either way.</li>
                 <li>You can cancel a pending or accepted request from My Appointments.</li>

@@ -1,0 +1,41 @@
+{% load static %}{% comment %}
+Map location picker: a place search, a "Use my location" button and a map
+with a draggable pin. Whatever the user picks fills in the form's own fields,
+which stay editable; nothing extra is saved.
+
+Free and keyless: OpenStreetMap map (Leaflet) and place search (Nominatim).
+See static/js/location-picker.js.
+
+  address_id   id of the address input to fill (required)
+  district_id  id of the district input to fill (optional)
+  lat_id       id of a latitude input to fill (optional)
+  lng_id       id of a longitude input to fill (optional)
+
+Include it once per page.
+{% endcomment %}
+<div class="location-picker" data-location-picker
+     data-address="{{ address_id }}" data-district="{{ district_id|default:'' }}"
+     data-lat="{{ lat_id|default:'' }}" data-lng="{{ lng_id|default:'' }}">
+    <p class="location-picker-label">Find the location on the map</p>
+    <div class="location-picker-controls">
+        {# No name attribute: the search text is never submitted with the form. #}
+        <input type="search" class="location-picker-query" data-location-query
+               placeholder="Area, town or landmark, e.g. Ntinda" aria-label="Search for a place in Uganda"
+               autocomplete="off">
+        <button type="button" class="location-picker-button" data-location-search>Search</button>
+        <button type="button" class="location-picker-button location-picker-locate" data-location-locate>
+            <span aria-hidden="true">&#8982;</span> Use my location
+        </button>
+    </div>
+    <ul class="location-picker-results" data-location-results hidden></ul>
+    <div class="location-picker-map" data-location-map></div>
+    <p class="location-picker-status" data-location-status role="status">
+        Search for a place, use your current location, or drag the pin. The address{% if district_id %} and district{% endif %} below fill in automatically, and you can still edit them.
+    </p>
+</div>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="{% static 'css/location-picker.css' %}">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="{% static 'js/location-picker.js' %}"></script>

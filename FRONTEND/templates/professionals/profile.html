@@ -49,6 +49,7 @@
                         </div>
                     </div>
                     <div class="col-sm-6">{% include "partials/_form_field.html" with field=contact_form.phone_number %}</div>
+                    <div class="col-12">{% include "partials/_location_picker.html" with address_id=profile_form.address.id_for_label district_id=profile_form.district.id_for_label %}</div>
                     <div class="col-sm-6">{% include "partials/_form_field.html" with field=profile_form.district %}</div>
                     <div class="col-12">{% include "partials/_form_field.html" with field=profile_form.address %}</div>
                 </div>

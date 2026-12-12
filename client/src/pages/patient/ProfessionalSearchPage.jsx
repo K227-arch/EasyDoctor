@@ -88,9 +88,9 @@ function ProfessionalCard({ professional: p }) {
               <li className="professional-next-slot"><i className="bi bi-calendar2-check" aria-hidden="true"></i><span>{`Next slot ${p.next_slot.date}, ${p.next_slot.start_time}`}</span></li>
             )}
           </ul>
-          <a className="btn btn-ed-primary btn-sm professional-card-link" href={`/patient/professionals/${p.id}/`}>
+          <AppLink className="btn btn-ed-primary btn-sm professional-card-link" href={`/patient/professionals/${p.id}/`}>
             View profile<span className="visually-hidden">{` of ${p.full_name}`}</span>
-          </a>
+          </AppLink>
         </div>
       </article>
     </li>
