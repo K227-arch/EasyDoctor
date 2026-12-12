@@ -20,8 +20,15 @@ media/
 htmlcov/
 .pytest_cache/
 
+# Node / React
+client/node_modules/
+client/dist/
+
 # Claude Code local settings
 .claude/settings.local.json
+
+# Agent working files (internal task reports — not part of the app)
+.agents/
 
 # Editor / OS (Windows + OneDrive)
 .vscode/

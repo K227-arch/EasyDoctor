@@ -1,0 +1,18 @@
+# Local development override — use with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# Replaces the nginx frontend with the Vite dev server (hot reload).
+# The database is Supabase (configured in BACKEND/.env).
+services:
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    container_name: easydoctor_frontend_dev
+    ports:
+      - "5173:5173"
+    environment:
+      DJANGO_URL: http://backend:8080
+    volumes:
+      - ./client:/app
+      - /app/node_modules
