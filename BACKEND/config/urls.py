@@ -35,6 +35,8 @@ urlpatterns = [
     path('api/discovery/', include('discovery.urls')),
     # JSON API for the React frontend (client/), session login + CSRF.
     path('api/', include('api.urls')),
+    # Chatbot endpoint.
+    path('chatbot/', include('chatbot.urls')),
 ]
 
 # Serve uploaded media from the dev server only (does nothing when DEBUG is off).
