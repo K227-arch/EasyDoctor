@@ -118,6 +118,21 @@ AFFILIATIONS = [
     ('Ssemakula', 'Wakiso Health Centre IV', 'Ward Nurse', 'Surgical Ward', 1, 'pending'),
 ]
 
+# Sample visit prices in UGX, by catalogue category. Only services without a
+# price get one; prices set in the admin are never changed.
+SAMPLE_PRICES = {
+    'Elderly Care and Routine Checkups': 50_000,
+    'Chronic Disease Follow-up': 60_000,
+    'General Consultations': 70_000,
+    'Wound Care and Dressing': 40_000,
+    'Paediatric Care': 60_000,
+    'Clinical Procedures': 80_000,
+    'Post-Discharge Reviews': 70_000,
+    'Injections': 30_000,
+    'Postpartum Care': 60_000,
+}
+DEFAULT_SAMPLE_PRICE = 50_000
+
 SLOT_TIMES = [(time(9, 0), time(11, 0)), (time(14, 0), time(16, 0))]
 SLOT_DAYS = 14
 
@@ -130,7 +145,13 @@ class Command(BaseCommand):
     help = 'Fill the database with sample users, professionals, slots and appointments (development only).'
 
     def handle(self, *args, **options):
+        priced = self._price_services()
+        if priced:
+            self.stdout.write(f'Set sample prices on {priced} service(s) that had none.')
         if User.objects.filter(email=ADMIN_EMAIL).exists():
+            if priced:
+                self.stdout.write('The rest of the sample data is already loaded.')
+                return
             raise CommandError(
                 'Sample data is already loaded (found the sample administrator). Nothing was changed.'
             )
@@ -174,6 +195,15 @@ class Command(BaseCommand):
         )
 
     # -- Builders ---------------------------------------------------------
+
+    def _price_services(self):
+        """Give every unpriced service a sample price (booking fees are a percentage of it)."""
+        count = 0
+        for service in HomeCareService.objects.filter(price__isnull=True).select_related('category'):
+            service.price = SAMPLE_PRICES.get(service.category.name, DEFAULT_SAMPLE_PRICE)
+            service.save(update_fields=['price', 'updated_at'])
+            count += 1
+        return count
 
     def _create_professionals(self):
         pros = {}

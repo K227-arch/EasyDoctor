@@ -195,6 +195,7 @@ data. See [BACKEND/TESTING.md](BACKEND/TESTING.md) for details.
 | Command | What it does |
 |---|---|
 | `python manage.py send_appointment_reminders` | Reminds patients and professionals of accepted appointments starting in the next 24 hours (`--hours N` to change). Safe to run repeatedly; schedule it hourly with Task Scheduler or cron. |
+| `python manage.py sync_booking_payments` | Checks open booking payments with MakyPay, makes the appointments of paid ones and closes payments not approved within 3 minutes, so bookings go through even if the patient closes the page. Safe to run repeatedly; **schedule it every minute** in production (Task Scheduler or cron). |
 | `python manage.py seed_home_care_services` | Adds any missing catalogue categories and services. Never overwrites changes made in the admin. |
 
 ## Key business rules

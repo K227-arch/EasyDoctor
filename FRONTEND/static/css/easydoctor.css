@@ -2102,3 +2102,20 @@ a { text-decoration-color: rgba(var(--ed-gold-rgb), 0.6); text-underline-offset:
 @media (forced-colors: active) {
     .bar-fill { background: CanvasText; }
 }
+
+/* Service prices on a professional's profile (when booking payments are on) */
+.service-price-list {
+    list-style: none;
+    padding: 0;
+}
+
+.service-price-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--ed-line);
+}
+
+.service-price-list li:last-child { border-bottom: 0; }

@@ -95,6 +95,16 @@ class HomeCareService(models.Model):
         default=True,
         help_text='Inactive services stay in the catalogue but cannot be newly selected by professionals.',
     )
+    price = models.PositiveIntegerField(
+        'price (UGX)',
+        null=True,
+        blank=True,
+        help_text=(
+            'Price of one home visit for this service, in whole Uganda shillings. '
+            'The booking fee is a percentage of it. Services without a price cannot '
+            'be booked while booking payments are switched on.'
+        ),
+    )
     created_at = models.DateTimeField('created at', auto_now_add=True)
     updated_at = models.DateTimeField('updated at', auto_now=True)
 

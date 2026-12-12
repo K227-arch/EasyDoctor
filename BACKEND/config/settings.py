@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import sys
 from pathlib import Path
 
 import environ
@@ -71,6 +72,7 @@ INSTALLED_APPS = [
     'discovery',
     'appointments',
     'notifications',
+    'payments',
     'administration',
     'translation',
 ]
@@ -227,6 +229,32 @@ else:
 
 # The sender address of emails from EasyDoctor.
 DEFAULT_FROM_EMAIL = env('DJANGO_DEFAULT_FROM_EMAIL', default='') or 'webmaster@localhost'
+
+# Booking payments (payments app). Patients pay a non-refundable booking fee
+# by mobile money through MakyPay before a request reaches the professional.
+# Sandbox or live is decided by which MakyPay keys are used. Payments are on
+# only when both keys are set; without them, and always while running the
+# test suite (payment tests switch them on themselves), requests are sent
+# straight to the professional as before.
+MAKYPAY_API_KEY = env('MAKYPAY_API_KEY', default='')
+MAKYPAY_API_SECRET = env('MAKYPAY_API_SECRET', default='')
+MAKYPAY_BASE_URL = env('MAKYPAY_BASE_URL', default='https://wire-api.makylegacy.com/api/v1')
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
+BOOKING_PAYMENTS_ENABLED = bool(MAKYPAY_API_KEY and MAKYPAY_API_SECRET) and not TESTING
+# Sandbox payments succeed instantly; treat them as approved only after this
+# many seconds, so the "approve on your phone" page can be seen working.
+MAKYPAY_SANDBOX_APPROVAL_SECONDS = env.int('MAKYPAY_SANDBOX_APPROVAL_SECONDS', default=10)
+# The booking fee, as a whole-number percentage of the service's price.
+BOOKING_FEE_PERCENT = env.int('BOOKING_FEE_PERCENT', default=25)
+# Public HTTPS address of the MakyPay webhook (/payments/makypay/webhook/),
+# e.g. https://easydoctor.example/payments/makypay/webhook/. Leave empty
+# while the site is not reachable from the internet; payments are then
+# confirmed by the waiting page and `manage.py sync_booking_payments`.
+MAKYPAY_WEBHOOK_URL = env('MAKYPAY_WEBHOOK_URL', default='')
+
+# Where patients can get help, shown on payment pages. Leave empty to hide.
+SUPPORT_PHONE = env('EASYDOCTOR_SUPPORT_PHONE', default='')
+SUPPORT_EMAIL = env('EASYDOCTOR_SUPPORT_EMAIL', default='')
 
 
 # Authentication

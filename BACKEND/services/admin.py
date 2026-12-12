@@ -104,13 +104,13 @@ class ServiceCategoryAdmin(ActivationActionsMixin, admin.ModelAdmin):
 
 @admin.register(HomeCareService)
 class HomeCareServiceAdmin(ActivationActionsMixin, admin.ModelAdmin):
-    list_display = ('name', 'category', 'is_active', 'category_active', 'professional_count', 'updated_at')
+    list_display = ('name', 'category', 'price', 'is_active', 'category_active', 'professional_count', 'updated_at')
     list_filter = ('is_active', 'category__is_active', 'category')
-    list_editable = ('is_active',)
+    list_editable = ('price', 'is_active')
     search_fields = ('name', 'category__name')
     list_select_related = ('category',)
     readonly_fields = ('created_at', 'updated_at')
-    fields = ('category', 'name', 'description', 'is_active', 'created_at', 'updated_at')
+    fields = ('category', 'name', 'description', 'price', 'is_active', 'created_at', 'updated_at')
     inlines = (ServiceProvidersInline,)
     ordering = ('category__display_order', 'category__name', 'id')
 

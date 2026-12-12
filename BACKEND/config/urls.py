@@ -31,6 +31,7 @@ urlpatterns = [
     path('patient/', include('patients.urls')),
     path('professional/', include('professionals.urls')),
     path('administration/', include('administration.urls')),
+    path('payments/', include('payments.urls')),
     # Read-only JSON search for patients (no frontend pages yet).
     path('api/discovery/', include('discovery.urls')),
 ]
