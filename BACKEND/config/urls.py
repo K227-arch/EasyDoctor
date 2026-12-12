@@ -34,6 +34,7 @@ urlpatterns = [
     path('payments/', include('payments.urls')),
     # Read-only JSON search for patients (no frontend pages yet).
     path('api/discovery/', include('discovery.urls')),
+    path('chatbot/', include('chatbot.urls', namespace='chatbot')),
 ]
 
 # Serve uploaded media from the dev server only (does nothing when DEBUG is off).
