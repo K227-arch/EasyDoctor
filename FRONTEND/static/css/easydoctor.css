@@ -2350,3 +2350,20 @@ a { text-decoration-color: rgba(var(--ed-gold-rgb), 0.6); text-underline-offset:
         right: 16px;
     }
 }
+
+/* Mic listening state ---------------------------------------------------- */
+.ed-chat-icon-btn.is-listening {
+    color: #dc3545;
+    animation: ed-pulse 1s ease-in-out infinite;
+}
+
+/* Voice speaking state --------------------------------------------------- */
+.ed-chat-icon-btn.is-speaking {
+    color: #0d6efd;
+    animation: ed-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ed-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.6; transform: scale(1.15); }
+}

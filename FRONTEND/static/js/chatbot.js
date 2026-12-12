@@ -1,6 +1,7 @@
 /**
- * EasyDoctor offline chatbot widget
- * Handles: open/close, text send, SSE streaming, STT (Web Speech API), TTS (SpeechSynthesis)
+ * EasyDoctor navigation assistant widget
+ * Text + voice input (Web Speech API STT), voice output (SpeechSynthesis TTS)
+ * Communicates with /chatbot/chat/ — returns JSON instantly, no streaming.
  */
 (function () {
     'use strict';
@@ -8,16 +9,19 @@
     // ---- Utilities --------------------------------------------------------
 
     function getCsrfToken() {
+        // Prefer the meta tag set by Django (always present, even on pages without forms)
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta) return meta.getAttribute('content');
+        // Fallback: read from cookie
         var match = document.cookie.match(/csrftoken=([^;]+)/);
         return match ? match[1] : '';
     }
 
-    // ---- ChatWidget class -------------------------------------------------
+    // ---- ChatWidget -------------------------------------------------------
 
     function ChatWidget() {
         this.isOpen = false;
-        this.isStreaming = false;
-        this.history = [];          // [{role, content}, ...] last 12 items
+        this.isBusy = false;
         this.voiceEnabled = localStorage.getItem('ed-chat-voice') !== 'false';
         this.recognition = null;
         this.isListening = false;
@@ -26,7 +30,6 @@
             window.speechSynthesis
         );
 
-        // DOM references
         this.fab      = document.getElementById('ed-chat-fab');
         this.panel    = document.getElementById('ed-chat-panel');
         this.messages = document.getElementById('ed-chat-messages');
@@ -36,17 +39,14 @@
         this.closeBtn = document.getElementById('ed-chat-close');
         this.voiceBtn = document.getElementById('ed-chat-voice-toggle');
 
-        if (!this.fab || !this.panel) return; // widget not in DOM
+        if (!this.fab || !this.panel) return;
 
         this._bindEvents();
         this._applyVoiceToggleUI();
 
-        // Hide mic if Web Speech API is unavailable
-        if (!this.speechSupported && this.micBtn) {
-            this.micBtn.style.display = 'none';
-        }
-        if (!this.speechSupported && this.voiceBtn) {
-            this.voiceBtn.style.display = 'none';
+        if (!this.speechSupported) {
+            if (this.micBtn)   this.micBtn.style.display = 'none';
+            if (this.voiceBtn) this.voiceBtn.style.display = 'none';
         }
     }
 
@@ -72,15 +72,19 @@
             }
         });
 
-        this.micBtn && this.micBtn.addEventListener('click', function () {
-            self.isListening ? self.stopVoiceInput() : self.startVoiceInput();
-        });
+        if (this.micBtn) {
+            this.micBtn.addEventListener('click', function () {
+                self.isListening ? self.stopVoiceInput() : self.startVoiceInput();
+            });
+        }
 
-        this.voiceBtn && this.voiceBtn.addEventListener('click', function () {
-            self.voiceEnabled = !self.voiceEnabled;
-            localStorage.setItem('ed-chat-voice', self.voiceEnabled ? 'true' : 'false');
-            self._applyVoiceToggleUI();
-        });
+        if (this.voiceBtn) {
+            this.voiceBtn.addEventListener('click', function () {
+                self.voiceEnabled = !self.voiceEnabled;
+                localStorage.setItem('ed-chat-voice', self.voiceEnabled ? 'true' : 'false');
+                self._applyVoiceToggleUI();
+            });
+        }
     };
 
     ChatWidget.prototype._applyVoiceToggleUI = function () {
@@ -105,7 +109,7 @@
     };
 
     ChatWidget.prototype._onSend = function () {
-        if (this.isStreaming) return;
+        if (this.isBusy) return;
         var text = this.input.value.trim();
         if (!text) return;
         this.input.value = '';
@@ -113,20 +117,11 @@
     };
 
     ChatWidget.prototype.sendMessage = function (text) {
-        // Check login: CSRF cookie missing means user is not authenticated.
-        // The backend also enforces @login_required; this is a UX hint only.
-        if (!getCsrfToken()) {
-            this.appendUserMessage(text);
-            var bubble = this.appendBotMessage();
-            bubble.textContent = 'Please log in to use the assistant.';
-            return;
-        }
-
-        this.appendUserMessage(text);
-        this.streamResponse(text);
+        this._appendUserMessage(text);
+        this._fetchAnswer(text);
     };
 
-    ChatWidget.prototype.appendUserMessage = function (text) {
+    ChatWidget.prototype._appendUserMessage = function (text) {
         var div = document.createElement('div');
         div.className = 'ed-msg ed-msg--user';
         var bubble = document.createElement('div');
@@ -137,15 +132,30 @@
         this._scrollToBottom();
     };
 
-    ChatWidget.prototype.appendBotMessage = function () {
+    ChatWidget.prototype._appendBotMessage = function (text) {
         var div = document.createElement('div');
         div.className = 'ed-msg ed-msg--bot';
         var bubble = document.createElement('div');
         bubble.className = 'ed-msg-bubble';
+        // Render **bold** markdown and newlines
+        bubble.innerHTML = this._formatText(text);
         div.appendChild(bubble);
         this.messages.appendChild(div);
         this._scrollToBottom();
-        return bubble;
+
+        if (this.voiceEnabled && this.speechSupported) {
+            this.speakText(text.replace(/\*\*/g, ''));
+        }
+    };
+
+    ChatWidget.prototype._formatText = function (text) {
+        // Convert **bold** to <strong> and \n to <br>
+        return text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
     };
 
     ChatWidget.prototype._showTyping = function () {
@@ -166,13 +176,11 @@
         this.messages.scrollTop = this.messages.scrollHeight;
     };
 
-    ChatWidget.prototype.streamResponse = function (message) {
+    ChatWidget.prototype._fetchAnswer = function (message) {
         var self = this;
-        this.isStreaming = true;
+        this.isBusy = true;
         this.sendBtn.disabled = true;
         this._showTyping();
-
-        var historySnapshot = this.history.slice(); // copy before async
 
         fetch('/chatbot/chat/', {
             method: 'POST',
@@ -180,74 +188,41 @@
                 'Content-Type': 'application/json',
                 'X-CSRFToken': getCsrfToken(),
             },
-            body: JSON.stringify({ message: message, history: historySnapshot }),
+            body: JSON.stringify({ message: message }),
         })
         .then(function (response) {
-            if (!response.ok) {
-                throw new Error('HTTP ' + response.status);
+            // If redirected to login page, response is HTML not JSON
+            var contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error('not-json:' + response.status);
             }
+            return response.json();
+        })
+        .then(function (data) {
             self._hideTyping();
-            var bubble = self.appendBotMessage();
-            var fullText = '';
-            var reader = response.body.getReader();
-            var decoder = new TextDecoder();
-            var buffer = '';
-
-            function readChunk() {
-                return reader.read().then(function (result) {
-                    if (result.done) {
-                        self._finishStream(message, fullText);
-                        return;
-                    }
-                    buffer += decoder.decode(result.value, { stream: true });
-                    var lines = buffer.split('\n');
-                    buffer = lines.pop(); // last item may be incomplete
-                    lines.forEach(function (line) {
-                        if (!line.startsWith('data: ')) return;
-                        var payload = line.slice(6);
-                        if (payload === '[DONE]') return;
-                        if (payload.startsWith('[ERROR]')) {
-                            bubble.textContent = 'Sorry, the assistant is unavailable right now.';
-                            return;
-                        }
-                        // Unescape newlines
-                        var token = payload.replace(/\\n/g, '\n');
-                        fullText += token;
-                        bubble.textContent = fullText;
-                        self._scrollToBottom();
-                    });
-                    return readChunk();
-                });
+            if (data.error) {
+                self._appendBotMessage('Sorry, something went wrong: ' + data.error);
+            } else {
+                var answer = data.answer || 'I could not find an answer. Try asking about booking, profile, or notifications.';
+                self._appendBotMessage(answer);
             }
-            return readChunk();
         })
         .catch(function (err) {
             self._hideTyping();
-            var bubble = self.appendBotMessage();
-            bubble.textContent = 'Sorry, the assistant is unavailable right now.';
-            console.warn('[chatbot] fetch error:', err);
-            self._finishStream(message, '');
-        });
-    };
-
-    ChatWidget.prototype._finishStream = function (userMessage, botText) {
-        this.isStreaming = false;
-        this.sendBtn.disabled = false;
-
-        // Update history
-        if (userMessage && botText) {
-            this.history.push({ role: 'user', content: userMessage });
-            this.history.push({ role: 'assistant', content: botText });
-            // Keep last 12 messages (6 exchanges)
-            if (this.history.length > 12) {
-                this.history = this.history.slice(this.history.length - 12);
+            var msg = 'Could not reach the assistant.';
+            if (err.message && err.message.startsWith('not-json:302')) {
+                msg = 'Please log in to use the assistant.';
+            } else if (err.message && err.message.startsWith('not-json:')) {
+                msg = 'The assistant returned an unexpected response. Please try again.';
             }
-        }
-
-        // TTS
-        if (botText && this.voiceEnabled && this.speechSupported) {
-            this.speakText(botText);
-        }
+            self._appendBotMessage(msg);
+            console.warn('[chatbot] error:', err);
+        })
+        .then(function () {
+            // Always re-enable regardless of success or failure
+            self.isBusy = false;
+            self.sendBtn.disabled = false;
+        });
     };
 
     // ---- Voice input (STT) -----------------------------------------------
@@ -265,7 +240,6 @@
             var transcript = event.results[0][0].transcript;
             self.input.value = transcript;
             self.stopVoiceInput();
-            // Auto-send after a short delay
             setTimeout(function () { self._onSend(); }, 300);
         };
 
@@ -280,8 +254,11 @@
 
         this.recognition.start();
         this.isListening = true;
-        this.micBtn && this.micBtn.setAttribute('aria-pressed', 'true');
-        this.micBtn && this.micBtn.setAttribute('aria-label', 'Stop voice input');
+        if (this.micBtn) {
+            this.micBtn.setAttribute('aria-pressed', 'true');
+            this.micBtn.setAttribute('aria-label', 'Stop voice input');
+            this.micBtn.classList.add('is-listening');
+        }
     };
 
     ChatWidget.prototype.stopVoiceInput = function () {
@@ -290,20 +267,61 @@
             this.recognition = null;
         }
         this.isListening = false;
-        this.micBtn && this.micBtn.setAttribute('aria-pressed', 'false');
-        this.micBtn && this.micBtn.setAttribute('aria-label', 'Start voice input');
+        if (this.micBtn) {
+            this.micBtn.setAttribute('aria-pressed', 'false');
+            this.micBtn.setAttribute('aria-label', 'Start voice input');
+            this.micBtn.classList.remove('is-listening');
+        }
     };
-
-    // ---- Voice output (TTS) ----------------------------------------------
 
     ChatWidget.prototype.speakText = function (text) {
         if (!window.speechSynthesis) return;
-        // Cancel any ongoing speech
+
+        // Cancel any ongoing speech first
         window.speechSynthesis.cancel();
+
+        var self = this;
         var utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'en-US';
         utterance.rate = 1.0;
-        utterance.pitch = 1.0;
+
+        // Visual: mark voice button as "speaking"
+        if (this.voiceBtn) {
+            this.voiceBtn.classList.add('is-speaking');
+            this.voiceBtn.title = 'Speaking… (click to stop)';
+        }
+
+        // Allow clicking the voice toggle to stop speaking mid-sentence
+        var stopOnClick = function () {
+            window.speechSynthesis.cancel();
+        };
+        if (this.voiceBtn) {
+            this.voiceBtn.addEventListener('click', stopOnClick, { once: true });
+        }
+
+        // Chrome/Edge bug: speechSynthesis pauses itself after ~15 seconds.
+        // Keep it alive by calling resume() every 10 seconds while speaking.
+        var keepAlive = setInterval(function () {
+            if (window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+            }
+            if (!window.speechSynthesis.speaking) {
+                clearInterval(keepAlive);
+            }
+        }, 10000);
+
+        var cleanup = function () {
+            clearInterval(keepAlive);
+            if (self.voiceBtn) {
+                self.voiceBtn.classList.remove('is-speaking');
+                self.voiceBtn.title = self.voiceEnabled ? 'Voice output on' : 'Voice output off';
+                self.voiceBtn.removeEventListener('click', stopOnClick);
+            }
+        };
+
+        utterance.onend = cleanup;
+        utterance.onerror = cleanup;
+
         window.speechSynthesis.speak(utterance);
     };
 
