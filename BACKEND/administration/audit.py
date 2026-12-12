@@ -6,13 +6,18 @@ actions taken here and in the Django admin appear in one history, with the
 administrator who took them. Log entries are only ever added, never edited.
 """
 
-from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
 
 
 def record(user, obj, message):
     """Log that `user` changed `obj`, e.g. record(admin, hospital, 'Approved hospital.')."""
     LogEntry.objects.log_actions(user.pk, [obj], CHANGE, message)
+
+
+def record_addition(user, obj, message):
+    """Log that `user` created `obj`, e.g. record_addition(admin, hospital, 'Added hospital.')."""
+    LogEntry.objects.log_actions(user.pk, [obj], ADDITION, message)
 
 
 def history(obj):

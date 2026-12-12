@@ -1,0 +1,115 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Administrator overview | EasyDoctor{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_heading %}Welcome, {{ user.first_name }}{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Platform figures counted from the EasyDoctor database just now.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-ed-outline" href="{% url 'administration:reports' %}"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Reports</a>{% endblock %}
+
+{% block page %}
+<h2 class="admin-section-title">People</h2>
+<div class="row g-3 mb-4">
+    {% url 'administration:users' as users_url %}
+    {% url 'administration:verifications' as verifications_url %}
+    {% include "administration/_stat.html" with url=users_url|add:"?role=patient" icon="bi-person-heart" value=stats.patients label="Registered patients" %}
+    {% include "administration/_stat.html" with url=users_url|add:"?role=healthcare_professional" icon="bi-person-badge" value=stats.professionals label="Healthcare professionals" %}
+    {% include "administration/_stat.html" with url=verifications_url|add:"?tab=verified" icon="bi-patch-check" value=stats.verified_professionals label="Verified professionals" %}
+    {% include "administration/_stat.html" with url=verifications_url icon="bi-hourglass-split" value=stats.awaiting_verification label="Awaiting verification" %}
+</div>
+
+<h2 class="admin-section-title">Facilities</h2>
+<div class="row g-3 mb-4">
+    {% url 'administration:hospitals' as hospitals_url %}
+    {% url 'administration:affiliations' as affiliations_url %}
+    {% include "administration/_stat.html" with url=hospitals_url|add:"?status=approved" icon="bi-hospital" value=stats.approved_hospitals label="Approved hospitals" %}
+    {% include "administration/_stat.html" with url=hospitals_url|add:"?status=pending" icon="bi-building-exclamation" value=stats.pending_hospitals label="Pending hospital approvals" %}
+    {% include "administration/_stat.html" with url=affiliations_url icon="bi-diagram-3" value=stats.pending_affiliations label="Pending affiliation requests" %}
+</div>
+
+<h2 class="admin-section-title">Appointments</h2>
+<div class="row g-3 mb-4">
+    {% url 'administration:appointments' as appointments_url %}
+    {% include "administration/_stat.html" with url=appointments_url icon="bi-calendar2-heart" value=stats.appointments label="Total appointments" %}
+    {% include "administration/_stat.html" with url=appointments_url|add:"?status=pending" icon="bi-inbox" value=stats.pending_appointments label="Pending requests" %}
+    {% include "administration/_stat.html" with url=appointments_url|add:"?status=completed" icon="bi-check2-circle" value=stats.completed_appointments label="Completed appointments" %}
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="status-chart-heading">
+            <h2 class="card-title-ed" id="status-chart-heading">Appointments by status</h2>
+            {% include "administration/_bar_chart.html" with rows=appointment_statuses caption="Number of appointments in each status" unit="appointments" %}
+        </section>
+    </div>
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="month-chart-heading">
+            <h2 class="card-title-ed" id="month-chart-heading">Appointment requests per month (last 6 months)</h2>
+            {% include "administration/_bar_chart.html" with rows=appointments_by_month caption="Appointment requests created in each of the last six months" unit="requests" %}
+        </section>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% if sections.verification %}
+    <div class="col-xl-4">
+        <section class="ed-card h-100" aria-labelledby="awaiting-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="awaiting-heading">Awaiting verification</h2>
+                <a class="small-link" href="{% url 'administration:verifications' %}">View queue</a>
+            </div>
+            <ul class="admin-list">
+            {% for record in awaiting %}
+                <li>
+                    <a href="{% url 'administration:verification-detail' record.pk %}">{% if record.professional %}{{ record.professional.user.get_full_name }}{% else %}(profile deleted){% endif %}</a>
+                    <span class="small text-muted-ed">{{ record.registration_number }} &middot; {{ record.get_professional_council_display|truncatechars:40 }}</span>
+                    {% include "administration/_verification_status.html" %}
+                </li>
+            {% empty %}
+                <li class="empty-inline"><i class="bi bi-patch-check" aria-hidden="true"></i>No professionals are waiting.</li>
+            {% endfor %}
+            </ul>
+        </section>
+    </div>
+    {% endif %}
+    {% if sections.hospitals %}
+    <div class="col-xl-4">
+        <section class="ed-card h-100" aria-labelledby="hospitals-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="hospitals-heading">Hospitals to review</h2>
+                <a class="small-link" href="{% url 'administration:hospitals' %}?status=pending">View all</a>
+            </div>
+            <ul class="admin-list">
+            {% for hospital in pending_hospitals %}
+                <li>
+                    <a href="{% url 'administration:hospital-detail' hospital.pk %}">{{ hospital.name }}</a>
+                    <span class="small text-muted-ed">{{ hospital.get_facility_type_display }} &middot; {{ hospital.district }}</span>
+                </li>
+            {% empty %}
+                <li class="empty-inline"><i class="bi bi-hospital" aria-hidden="true"></i>No hospitals are waiting.</li>
+            {% endfor %}
+            </ul>
+        </section>
+    </div>
+    {% endif %}
+    {% if sections.affiliations %}
+    <div class="col-xl-4">
+        <section class="ed-card h-100" aria-labelledby="affiliations-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="affiliations-heading">Affiliation requests</h2>
+                <a class="small-link" href="{% url 'administration:affiliations' %}">View all</a>
+            </div>
+            <ul class="admin-list">
+            {% for affiliation in pending_affiliations %}
+                <li>
+                    <span>{{ affiliation.professional.user.get_full_name }}</span>
+                    <span class="small text-muted-ed">{{ affiliation.position }} at {{ affiliation.hospital.name }}</span>
+                </li>
+            {% empty %}
+                <li class="empty-inline"><i class="bi bi-diagram-3" aria-hidden="true"></i>No affiliation requests are waiting.</li>
+            {% endfor %}
+            </ul>
+        </section>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

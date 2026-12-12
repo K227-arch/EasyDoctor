@@ -1,0 +1,69 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Reports | EasyDoctor administration{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block page_heading %}Reports and platform statistics{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Counted from the EasyDoctor database at {% now "j F Y, H:i" %} (Kampala time). Monthly figures cover the last {{ report.months }} months.</p>{% endblock %}
+
+{% block page %}
+{% with r=report %}
+<div class="row g-4">
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="patients-heading">
+            <h2 class="card-title-ed" id="patients-heading">Patient registrations</h2>
+            <p class="report-totals"><strong>{{ r.patients.total }}</strong> registered &middot; {{ r.patients.active }} active &middot; {{ r.patients.this_month }} this month</p>
+            {% include "administration/_bar_chart.html" with rows=r.patients.by_month caption="Patient registrations per month" unit="registrations" %}
+        </section>
+    </div>
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="professionals-heading">
+            <h2 class="card-title-ed" id="professionals-heading">Professional registrations</h2>
+            <p class="report-totals"><strong>{{ r.professionals.total }}</strong> registered &middot; {{ r.professionals.active }} active &middot; {{ r.professionals.this_month }} this month</p>
+            {% include "administration/_bar_chart.html" with rows=r.professionals.by_month caption="Healthcare professional registrations per month" unit="registrations" %}
+        </section>
+    </div>
+
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="verification-heading">
+            <h2 class="card-title-ed" id="verification-heading">Verification status of professionals</h2>
+            <p class="report-totals"><strong>{{ r.verification.total_profiles }}</strong> professional profiles</p>
+            {% include "administration/_bar_chart.html" with rows=r.verification.professionals caption="Professionals by current verification status" unit="professionals" %}
+            <h3 class="report-subtitle">Verification records by status</h3>
+            {% include "administration/_bar_chart.html" with rows=r.verification.records caption="Verification records by status" unit="records" %}
+        </section>
+    </div>
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="hospital-heading">
+            <h2 class="card-title-ed" id="hospital-heading">Hospital approvals</h2>
+            {% include "administration/_bar_chart.html" with rows=r.hospitals caption="Hospitals by approval status" unit="hospitals" %}
+            <h3 class="report-subtitle">Affiliation requests</h3>
+            {% include "administration/_bar_chart.html" with rows=r.affiliations caption="Hospital affiliations by status" unit="affiliations" %}
+        </section>
+    </div>
+
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="appointment-status-heading">
+            <h2 class="card-title-ed" id="appointment-status-heading">Appointments by status</h2>
+            <p class="report-totals"><strong>{{ r.total_appointments }}</strong> appointments in total</p>
+            {% include "administration/_bar_chart.html" with rows=r.appointment_statuses caption="Appointments by status" unit="appointments" %}
+            <h3 class="report-subtitle">Cancellations by who cancelled</h3>
+            {% include "administration/_bar_chart.html" with rows=r.cancellations caption="Cancelled appointments by who cancelled" unit="cancellations" %}
+        </section>
+    </div>
+    <div class="col-xl-6">
+        <section class="ed-card h-100" aria-labelledby="trend-heading">
+            <h2 class="card-title-ed" id="trend-heading">Appointment requests per month</h2>
+            {% include "administration/_bar_chart.html" with rows=r.appointments_by_month caption="Appointment requests created per month" unit="requests" %}
+        </section>
+    </div>
+
+    <div class="col-12">
+        <section class="ed-card" aria-labelledby="services-heading">
+            <h2 class="card-title-ed" id="services-heading">Most requested home healthcare services</h2>
+            <p class="small text-muted-ed">Top {{ r.top_services|length }} services by number of appointment requests (all statuses).</p>
+            {% include "administration/_bar_chart.html" with rows=r.top_services caption="Most requested services by number of appointment requests" unit="requests" %}
+        </section>
+    </div>
+</div>
+{% endwith %}
+{% endblock %}

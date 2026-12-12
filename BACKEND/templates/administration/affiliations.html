@@ -1,0 +1,40 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Affiliations | EasyDoctor administration{% endblock %}
+{% block page_title %}Affiliations{% endblock %}
+{% block page_heading %}Hospital affiliation requests{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Professionals ask to be shown as working at a hospital. An affiliation can only be approved once its hospital is approved. Approving an affiliation does not verify the professional.</p>{% endblock %}
+
+{% block page %}
+{% include "administration/_tabs.html" %}
+{% url 'administration:affiliations' as reset_url %}
+{% include "administration/_filters.html" with reset_url=reset_url|add:"?tab="|add:tab keep_name="tab" keep_value=tab %}
+
+<div class="ed-card p-0 mt-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th scope="col">Professional</th><th scope="col">Hospital</th><th scope="col">Position</th><th scope="col">Requested</th><th scope="col">Status</th>{% if can.review_affiliation %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+            </thead>
+            <tbody>
+            {% for affiliation in page_obj %}
+                <tr>
+                    <td>{{ affiliation.professional.user.get_full_name }}<small class="d-block text-muted-ed">{{ affiliation.professional.get_professional_title_display }}</small></td>
+                    <td>{% if sections.hospitals %}<a href="{% url 'administration:hospital-detail' affiliation.hospital_id %}">{{ affiliation.hospital.name }}</a>{% else %}{{ affiliation.hospital.name }}{% endif %}
+                        <small class="d-block">{% include "administration/_approval_status.html" with status=affiliation.hospital.status label="Hospital "|add:affiliation.hospital.get_status_display %}</small></td>
+                    <td>{{ affiliation.position }}{% if affiliation.department %}<small class="d-block text-muted-ed">{{ affiliation.department }}</small>{% endif %}</td>
+                    <td class="small">{{ affiliation.created_at|date:"j M Y" }}</td>
+                    <td>{% include "administration/_approval_status.html" with status=affiliation.status label=affiliation.get_status_display %}</td>
+                    {% if can.review_affiliation %}
+                        <td>{% url 'administration:affiliation-review' affiliation.pk as review_url %}{% include "administration/_review_buttons.html" with action_url=review_url status=affiliation.status next=request.get_full_path noun="affiliation" %}</td>
+                    {% endif %}
+                </tr>
+            {% empty %}
+                <tr><td colspan="6"><div class="empty-inline"><i class="bi bi-diagram-3" aria-hidden="true"></i>No affiliation requests here.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "administration/_pagination.html" %}
+{% endblock %}

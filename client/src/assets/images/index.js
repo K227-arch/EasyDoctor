@@ -1,3 +1,6 @@
+/* The EasyDoctor logo mark (header, footer and dashboard sidebar). */
+export { default as LOGO_MARK } from './logo-mark.svg';
+
 /*
  * The site photographs. Each has a compressed WebP (what browsers load) and
  * the original file as a fallback for browsers without WebP. width and height

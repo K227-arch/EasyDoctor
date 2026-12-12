@@ -9,10 +9,11 @@ apps' services, so access rules and business rules are not repeated here:
 - availability.services: their own availability slots;
 - appointments.services: their own appointments and the actions on them
   (accept, reject, cancel, complete, with the locking and checks there);
-- notifications.services: their own notifications.
+- notifications.services: their own notifications;
+- hospitals.services: requesting a hospital affiliation for themselves.
 
-Professionals can never change their verification status or approve their
-own hospital affiliations; both are administrator actions in the admin.
+Professionals can never change their verification status or approve or
+reject their own hospital affiliations; both are administrator actions.
 """
 
 from dataclasses import dataclass
@@ -46,6 +47,7 @@ from availability.models import AvailabilitySlot, kampala_now
 from availability.services import create_slot, delete_slot, my_slots, set_slot_availability, update_slot
 from config.presentation import category_icon
 from discovery.search import eligible_professionals
+from hospitals.services import request_affiliation
 from notifications.models import Notification
 from notifications.services import mark_all_as_read, mark_as_read, unread_count, user_notifications
 from services.models import ServiceCategory
@@ -56,6 +58,7 @@ from verification.services import get_current_verification
 from accounts.forms import LanguagePreferenceForm
 
 from .forms import (
+    AffiliationRequestForm,
     AvailabilitySlotForm,
     ProfessionalCancelForm,
     ProfessionalContactForm,
@@ -675,12 +678,39 @@ def _notifications_return(request):
 @never_cache
 @professional_required
 def affiliations(request):
-    """Read only: affiliations are added and approved by EasyDoctor administrators."""
+    """
+    The professional's own affiliations, and a form to request a new one.
+    A request always starts as Pending; only administrators approve or
+    reject it (hospitals.services.request_affiliation).
+    """
     if (response := _require_profile(request)) is not None:
         return response
     professional = _profile(request)
+
+    if request.method == 'POST':
+        form = AffiliationRequestForm(request.POST)
+        if form.is_valid():
+            data = form.cleaned_data
+            try:
+                affiliation = request_affiliation(
+                    request.user, hospital=data['hospital'], position=data['position'],
+                    department=data['department'], start_date=data['start_date'],
+                )
+            except ValidationError as error:
+                _add_errors(form, error)
+            else:
+                messages.success(
+                    request,
+                    f'Your affiliation request with {affiliation.hospital.name} was sent. '
+                    'EasyDoctor will review it.',
+                )
+                return redirect('professionals:affiliations')
+    else:
+        form = AffiliationRequestForm()
+
     listed = professional.hospital_affiliations.select_related('hospital').order_by('-start_date', 'hospital__name')
     return _render(request, 'professionals/affiliations.html', {
         'profile': professional,
         'affiliations': listed,
+        'form': form,
     }, active='affiliations')

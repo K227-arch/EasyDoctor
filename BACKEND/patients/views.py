@@ -192,7 +192,7 @@ def professional_search(request):
 
 
 # Search filters shown in the collapsible panel (the name search sits outside it).
-PANEL_FILTERS = ('service', 'district', 'professional_title', 'practice_type',
+PANEL_FILTERS = ('service', 'district', 'professional_title',
                  'available', 'available_date')
 
 

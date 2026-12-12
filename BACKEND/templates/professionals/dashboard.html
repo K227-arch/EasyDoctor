@@ -1,0 +1,111 @@
+{% extends "professionals/_layout.html" %}
+{% load translate_tags %}
+
+{% block title %}Overview | EasyDoctor{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_heading %}Welcome, {{ user.first_name }}{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Manage your home visit requests, availability and the services you offer.</p>{% endblock %}
+
+{% block page %}
+{% if not profile %}
+    <div class="notice">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <p class="mb-0">Your professional profile has not been set up. Please contact an EasyDoctor administrator.</p>
+    </div>
+{% else %}
+
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card" href="{% url 'professionals:appointments' %}?status=pending">
+            <span class="stat-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+            <span class="ed-stat-value">{{ stats.pending }}</span>
+            <span class="ed-stat-label">{% translate_ui "Pending request" %}{{ stats.pending|pluralize }}</span>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card" href="{% url 'professionals:appointments' %}?status=accepted">
+            <span class="stat-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span>
+            <span class="ed-stat-value">{{ stats.accepted }}</span>
+            <span class="ed-stat-label">{% translate_ui "Accepted appointment" %}{{ stats.accepted|pluralize }}</span>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card" href="{% url 'professionals:appointments' %}?status=accepted">
+            <span class="stat-icon"><i class="bi bi-house-heart" aria-hidden="true"></i></span>
+            <span class="ed-stat-value">{{ stats.upcoming }}</span>
+            <span class="ed-stat-label">{% translate_ui "Upcoming visit" %}{{ stats.upcoming|pluralize }}</span>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card" href="{% url 'professionals:notifications' %}?show=unread">
+            <span class="stat-icon"><i class="bi bi-bell" aria-hidden="true"></i></span>
+            <span class="ed-stat-value">{{ unread_notifications }}</span>
+            <span class="ed-stat-label">{% translate_ui "Unread notification" %}{{ unread_notifications|pluralize }}</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8 d-grid gap-4 align-content-start">
+        <section class="ed-card" aria-labelledby="requests-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="requests-heading">{% translate_ui "Recent appointment requests" %}</h2>
+                <a class="small-link" href="{% url 'professionals:appointments' %}?status=pending">{% translate_ui "View all" %}</a>
+            </div>
+            {% for appointment in recent_requests %}
+                {% include "professionals/_appointment_card.html" with actions=True %}
+            {% empty %}
+                <div class="empty-inline">
+                    <i class="bi bi-inbox" aria-hidden="true"></i>
+                    <p class="mb-0">{% translate_ui "You have no pending requests." %}</p>
+                </div>
+            {% endfor %}
+        </section>
+
+        <section class="ed-card" aria-labelledby="upcoming-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="upcoming-heading">{% translate_ui "Upcoming appointments" %}</h2>
+                <a class="small-link" href="{% url 'professionals:appointments' %}?status=accepted">{% translate_ui "View all" %}</a>
+            </div>
+            {% for appointment in upcoming_visits %}
+                {% include "professionals/_appointment_card.html" %}
+            {% empty %}
+                <div class="empty-inline">
+                    <i class="bi bi-calendar2" aria-hidden="true"></i>
+                    <p class="mb-0">{% translate_ui "You have no upcoming visits." %}</p>
+                </div>
+            {% endfor %}
+        </section>
+    </div>
+
+    <div class="col-xl-4 d-grid gap-4 align-content-start">
+        <section class="ed-card">
+            {% include "professionals/_verification_card.html" %}
+        </section>
+
+        <section class="ed-card" aria-labelledby="readiness-heading">
+            <h2 class="card-title-ed" id="readiness-heading">{% translate_ui "Booking readiness" %}</h2>
+            <p class="text-muted-ed small">
+                {% if readiness.bookable %}{% translate_ui "Patients can find you and request your open time slots." %}
+                {% elif readiness.visible %}{% translate_ui "Patients can find you, but you have no open time slots to book." %}
+                {% else %}{% translate_ui "Patients cannot find you yet. Complete the steps below." %}{% endif %}
+            </p>
+            <ul class="readiness-list">
+                <li class="{% if readiness.verified %}is-done{% endif %}">
+                    <i class="bi {% if readiness.verified %}bi-check-circle-fill{% else %}bi-circle{% endif %}" aria-hidden="true"></i>
+                    <span><span class="visually-hidden">{% if readiness.verified %}Done: {% else %}Not done: {% endif %}</span>{% translate_ui "Registration verified by EasyDoctor" %}</span>
+                </li>
+                <li class="{% if readiness.has_services %}is-done{% endif %}">
+                    <i class="bi {% if readiness.has_services %}bi-check-circle-fill{% else %}bi-circle{% endif %}" aria-hidden="true"></i>
+                    <span><span class="visually-hidden">{% if readiness.has_services %}Done: {% else %}Not done: {% endif %}</span><a href="{% url 'professionals:services' %}">{% translate_ui "Offer at least one service" %}</a></span>
+                </li>
+                <li class="{% if readiness.has_open_slots %}is-done{% endif %}">
+                    <i class="bi {% if readiness.has_open_slots %}bi-check-circle-fill{% else %}bi-circle{% endif %}" aria-hidden="true"></i>
+                    <span><span class="visually-hidden">{% if readiness.has_open_slots %}Done: {% else %}Not done: {% endif %}</span><a href="{% url 'professionals:availability' %}">{% translate_ui "Add open time slots" %}</a></span>
+                </li>
+            </ul>
+        </section>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

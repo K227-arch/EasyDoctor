@@ -1,0 +1,6 @@
+{# Errors that belong to the whole form rather than one field.  form: the form #}
+{% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
+        {% for error in form.non_field_errors %}<div><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</div>{% endfor %}
+    </div>
+{% endif %}

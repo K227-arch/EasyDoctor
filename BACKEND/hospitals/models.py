@@ -199,8 +199,19 @@ class HospitalAffiliationQuerySet(models.QuerySet):
 
 class HospitalAffiliation(ReviewableMixin, models.Model):
     """
-    Links a professional to a facility where they work. A professional may
-    have any number of these, including none (independent practice).
+    Links a professional to a facility where they work.
+
+    A professional may have any number of these records, and may have none at
+    all in the database (for example straight after registering). But to be
+    discoverable by patients and to receive new bookings, a professional must
+    have at least one APPROVED affiliation with an APPROVED hospital
+    (professionals.eligibility). Having no affiliation is not an eligible
+    alternative.
+
+    Professionals request an affiliation themselves (hospitals.services); it
+    always starts as Pending, and only administrators with the
+    review_hospitalaffiliation permission approve or reject it. Approval is
+    independent of licence verification: neither satisfies the other.
     """
 
     hospital = models.ForeignKey(

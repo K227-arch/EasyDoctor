@@ -42,7 +42,6 @@ PROFESSIONAL_DATA = {
     'qualification': 'Diploma in Nursing',
     'years_of_experience': '6',
     'district': 'Wakiso',
-    'practice_type': ProfessionalProfile.PracticeType.INDEPENDENT,
     'password1': PASSWORD,
     'password2': PASSWORD,
 }
@@ -212,7 +211,7 @@ class ProfessionalRegistrationTests(AuthTestCase):
         self.assertEqual(profile.qualification, 'Diploma in Nursing')
         self.assertEqual(profile.years_of_experience, 6)
         self.assertEqual(profile.district, 'Wakiso')
-        self.assertEqual(profile.practice_type, ProfessionalProfile.PracticeType.INDEPENDENT)
+        self.assertEqual(profile.practice_type, '')  # legacy field, no longer collected
 
         # A Pending check is opened for an administrator; nobody is verified automatically.
         records = ProfessionalVerification.objects.filter(professional=profile)
@@ -257,15 +256,29 @@ class ProfessionalRegistrationTests(AuthTestCase):
             'registration_number': '??',
             'qualification': '',
             'years_of_experience': '-1',
-            'practice_type': 'hospital',
         }
         response = self.client.post(self.professional_url, data)
         errors = response.context['profile_form'].errors
         for field in ('professional_title', 'professional_council', 'registration_number',
-                      'qualification', 'years_of_experience', 'practice_type'):
+                      'qualification', 'years_of_experience'):
             self.assertIn(field, errors)
         self.assertFalse(User.objects.exists())
         self.assertFalse(ProfessionalVerification.objects.exists())
+
+    def test_practice_type_is_not_part_of_registration(self):
+        # It is not a reliable sign of hospital affiliation, so it is neither
+        # shown nor accepted; affiliations are requested after registering.
+        response = self.client.get(self.professional_url)
+        self.assertNotIn('practice_type', response.context['profile_form'].fields)
+        self.assertNotContains(response, 'name="practice_type"')
+        self.assertNotContains(response, 'Hospital-affiliated')
+
+        self.client.post(self.professional_url, {
+            **PROFESSIONAL_DATA, 'practice_type': ProfessionalProfile.PracticeType.HOSPITAL_AFFILIATED,
+        })
+        profile = ProfessionalProfile.objects.get(user__email='grace.akello@example.com')
+        self.assertEqual(profile.practice_type, '')
+        self.assertFalse(profile.hospital_affiliations.exists())
 
 
 class PhoneNumberNormalisationTests(TestCase):

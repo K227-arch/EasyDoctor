@@ -77,7 +77,7 @@ class PatientProfessionalSearchForm(StyledFormMixin, ProfessionalSearchForm):
 
     q = forms.CharField(label='Search by name', max_length=100, required=False)
 
-    field_order = ['q', 'service', 'district', 'professional_title', 'practice_type',
+    field_order = ['q', 'service', 'district', 'professional_title',
                    'available', 'available_date']
 
     def __init__(self, *args, **kwargs):
@@ -90,10 +90,6 @@ class PatientProfessionalSearchForm(StyledFormMixin, ProfessionalSearchForm):
         fields['professional_title'].label = 'Professional category'
         fields['professional_title'].choices = [('', 'All categories')] + [
             c for c in fields['professional_title'].choices if c[0] != ''
-        ]
-        fields['practice_type'].label = 'Practice'
-        fields['practice_type'].choices = [('', 'Any practice type')] + [
-            c for c in fields['practice_type'].choices if c[0] != ''
         ]
         fields['available'].label = 'Has open time slots'
         fields['available_date'].label = 'Available on'

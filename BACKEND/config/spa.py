@@ -17,7 +17,8 @@ from django.urls import path, re_path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-# URL paths (without the leading slash) of the pages migrated to React.
+# URL paths (without the leading slash) of the pages migrated to React, as
+# django.urls.path() patterns (so they may hold converters such as <int:pk>).
 # Keep this list in step with client/src/routes.js.
 REACT_PAGES = [
     '',  # the home page
@@ -27,6 +28,11 @@ REACT_PAGES = [
     'patient/find-healthcare/',
     'patient/notifications/',
     'patient/professionals/',
+    # Administrator dashboard: hospital management
+    'administration/hospitals/',
+    'administration/hospitals/new/',
+    'administration/hospitals/import/',
+    'administration/hospitals/<int:pk>/',
 ]
 
 # Never handed to the React app, even by the catch-all.
@@ -43,7 +49,8 @@ def _index_html():
 
 @never_cache
 @require_safe
-def react_app(request, *, status=200):
+def react_app(request, *, status=200, **url_kwargs):
+    # url_kwargs: values from the page's URL pattern (e.g. pk); React reads them itself.
     html = _index_html()
     if html is None:
         return HttpResponse(

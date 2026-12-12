@@ -9,6 +9,10 @@ import FindHealthcarePage from './pages/patient/FindHealthcarePage.jsx';
 import NotificationsPage from './pages/patient/NotificationsPage.jsx';
 import PatientDashboardPage from './pages/patient/PatientDashboardPage.jsx';
 import ProfessionalSearchPage from './pages/patient/ProfessionalSearchPage.jsx';
+import HospitalDetailPage from './pages/admin/hospitals/HospitalDetailPage.jsx';
+import HospitalFormPage from './pages/admin/hospitals/HospitalFormPage.jsx';
+import HospitalImportPage from './pages/admin/hospitals/HospitalImportPage.jsx';
+import HospitalListPage from './pages/admin/hospitals/HospitalListPage.jsx';
 
 /*
  * The pages React renders, at the same URLs as the Django pages they
@@ -39,6 +43,22 @@ export default function App() {
       <Route
         path="/patient/professionals/"
         element={<ProtectedRoute role={ROLES.PATIENT}><ProfessionalSearchPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/administration/hospitals/"
+        element={<ProtectedRoute role={ROLES.ADMINISTRATOR}><HospitalListPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/administration/hospitals/new/"
+        element={<ProtectedRoute role={ROLES.ADMINISTRATOR}><HospitalFormPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/administration/hospitals/import/"
+        element={<ProtectedRoute role={ROLES.ADMINISTRATOR}><HospitalImportPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/administration/hospitals/:id/"
+        element={<ProtectedRoute role={ROLES.ADMINISTRATOR}><HospitalDetailPage /></ProtectedRoute>}
       />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

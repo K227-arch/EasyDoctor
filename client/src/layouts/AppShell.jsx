@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { LOGO_MARK } from '../assets/images/index.js';
 import AppLink from '../components/AppLink.jsx';
 import LanguagePicker from '../components/LanguagePicker.jsx';
 import { InlineMessages } from '../components/Messages.jsx';
@@ -41,7 +42,7 @@ export default function AppShell({
                aria-labelledby="appSidebarLabel" ref={sidebar}>
           <div className="app-sidebar-header">
             <a className="brand brand-light" href="/" id="appSidebarLabel">
-              <img src="/static/images/logo-mark.svg" alt="" width="34" height="34" />
+              <img src={LOGO_MARK} alt="" width="34" height="34" />
               <span>EasyDoctor</span>
             </a>
             <button type="button" className="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas"

@@ -1,0 +1,21 @@
+{% comment %}
+Approve / reject buttons for a hospital or affiliation.
+  action_url  the review URL; status  the current status; next (optional)
+Only the actions that change the status are shown.
+{% endcomment %}
+<div class="d-flex flex-wrap gap-2">
+    {% if status != 'approved' %}
+        <form method="post" action="{{ action_url }}">
+            {% csrf_token %}<input type="hidden" name="action" value="approve">
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <button type="submit" class="btn btn-ed-primary btn-sm"><i class="bi bi-check2" aria-hidden="true"></i> Approve</button>
+        </form>
+    {% endif %}
+    {% if status != 'rejected' %}
+        <form method="post" action="{{ action_url }}">
+            {% csrf_token %}<input type="hidden" name="action" value="reject">
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <button type="submit" class="btn btn-ed-outline btn-sm" data-confirm="Reject this {{ noun|default:'request' }}?"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject</button>
+        </form>
+    {% endif %}
+</div>

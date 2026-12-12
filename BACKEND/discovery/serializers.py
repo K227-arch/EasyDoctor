@@ -27,10 +27,6 @@ def professional_result(profile, request):
         'qualification': profile.qualification,
         'years_of_experience': profile.years_of_experience,
         'district': profile.district,
-        'practice_type': {
-            'value': profile.practice_type,
-            'label': profile.get_practice_type_display(),
-        },
         'bio': profile.bio,
         'hospital_affiliations': [
             {

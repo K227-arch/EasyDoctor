@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, catalogue_views, patient_views, translation_views
+from . import admin_hospital_views as hospitals, auth_views, catalogue_views, patient_views, translation_views
 
 app_name = 'api'
 
@@ -14,6 +14,18 @@ urlpatterns = [
     path('patient/notifications/', patient_views.NotificationsView.as_view(), name='patient-notifications'),
     path('patient/professionals/', patient_views.ProfessionalSearchView.as_view(),
          name='patient-professionals'),
+    # Administrator dashboard: hospital management
+    path('administration/hospitals/', hospitals.HospitalListView.as_view(), name='admin-hospitals'),
+    path('administration/hospitals/form/', hospitals.HospitalFormView.as_view(), name='admin-hospital-form'),
+    path('administration/hospitals/<int:pk>/', hospitals.HospitalDetailView.as_view(), name='admin-hospital'),
+    path('administration/hospitals/<int:pk>/review/', hospitals.HospitalReviewView.as_view(),
+         name='admin-hospital-review'),
+    path('administration/hospitals/import/preview/', hospitals.HospitalImportPreviewView.as_view(),
+         name='admin-hospital-import-preview'),
+    path('administration/hospitals/import/', hospitals.HospitalImportView.as_view(),
+         name='admin-hospital-import'),
+    path('administration/hospitals/import/template/', hospitals.HospitalImportTemplateView.as_view(),
+         name='admin-hospital-import-template'),
     path('translate/', translation_views.TranslateView.as_view(), name='translate'),
     path('accounts/set-language/', translation_views.SetLanguageView.as_view(), name='set-language'),
 ]

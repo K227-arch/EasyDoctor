@@ -1,0 +1,65 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}{{ hospital.name }} | EasyDoctor administration{% endblock %}
+{% block page_title %}Hospitals{% endblock %}
+{% block page_heading %}{{ hospital.name }}{% endblock %}
+{% block page_intro %}<p class="app-page-intro">{{ hospital.get_facility_type_display }} &middot; {{ hospital.district }} &middot; {% include "administration/_approval_status.html" with status=hospital.status label=hospital.get_status_display %}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-ed-outline" href="{% url 'administration:hospitals' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> All hospitals</a>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8 d-grid gap-4 align-content-start">
+        <section class="ed-card" aria-labelledby="hospital-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="hospital-heading">Hospital registration</h2>
+                {% if can.review_hospital %}
+                    {% url 'administration:hospital-review' hospital.pk as review_url %}
+                    {% include "administration/_review_buttons.html" with action_url=review_url status=hospital.status noun="hospital" %}
+                {% endif %}
+            </div>
+            <dl class="detail-list">
+                <div><dt>Facility type</dt><dd>{{ hospital.get_facility_type_display }}</dd></div>
+                <div><dt>Registration no.</dt><dd>{{ hospital.registration_number|default:"Not given" }}</dd></div>
+                <div><dt>Email</dt><dd>{{ hospital.email }}</dd></div>
+                <div><dt>Phone</dt><dd>{{ hospital.phone_number }}</dd></div>
+                <div><dt>Website</dt><dd>{% if hospital.website %}<a href="{{ hospital.website }}" target="_blank" rel="noopener noreferrer">{{ hospital.website }}</a>{% else %}Not given{% endif %}</dd></div>
+                <div><dt>Address</dt><dd>{{ hospital.address }}, {{ hospital.district }}</dd></div>
+                {% if hospital.latitude is not None %}<div><dt>Coordinates</dt><dd>{{ hospital.latitude }}, {{ hospital.longitude }}</dd></div>{% endif %}
+                <div><dt>Description</dt><dd>{{ hospital.description|linebreaksbr|default:"&ndash;" }}</dd></div>
+                <div><dt>Registered</dt><dd>{{ hospital.created_at|date:"j F Y" }}</dd></div>
+            </dl>
+            <p class="form-text mt-3 mb-0">Affiliations can only be approved once the hospital is approved. A rejected hospital cannot take new affiliations.</p>
+        </section>
+
+        <section class="ed-card" aria-labelledby="affiliations-heading">
+            <h2 class="card-title-ed" id="affiliations-heading">Affiliated professionals</h2>
+            {% if affiliations %}
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th scope="col">Professional</th><th scope="col">Position</th><th scope="col">Since</th><th scope="col">Professional verified</th><th scope="col">Affiliation</th>{% if can.review_affiliation %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+                        <tbody>
+                        {% for affiliation in affiliations %}
+                            <tr>
+                                <td>{% if sections.users %}<a href="{% url 'administration:user-detail' affiliation.professional.user_id %}">{{ affiliation.professional.user.get_full_name }}</a>{% else %}{{ affiliation.professional.user.get_full_name }}{% endif %}<small class="d-block text-muted-ed">{{ affiliation.professional.get_professional_title_display }}</small></td>
+                                <td>{{ affiliation.position }}{% if affiliation.department %}<small class="d-block text-muted-ed">{{ affiliation.department }}</small>{% endif %}</td>
+                                <td class="small">{{ affiliation.start_date|date:"M Y" }}</td>
+                                <td>{% if affiliation.professional_verified %}<span class="ed-status ed-status-success">Verified</span>{% else %}<span class="ed-status">Not verified</span>{% endif %}</td>
+                                <td>{% include "administration/_approval_status.html" with status=affiliation.status label=affiliation.get_status_display %}</td>
+                                {% if can.review_affiliation %}
+                                    <td>{% url 'administration:affiliation-review' affiliation.pk as review_url %}{% include "administration/_review_buttons.html" with action_url=review_url status=affiliation.status next=request.get_full_path noun="affiliation" %}</td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted-ed small mb-0">No professionals have requested an affiliation with this hospital.</p>
+            {% endif %}
+        </section>
+    </div>
+    <div class="col-xl-4">
+        {% include "administration/_history.html" %}
+    </div>
+</div>
+{% endblock %}

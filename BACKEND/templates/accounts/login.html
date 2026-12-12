@@ -1,0 +1,23 @@
+{% extends "accounts/_auth_layout.html" %}
+
+{% block title %}Log in | EasyDoctor{% endblock %}
+
+{% block auth_title %}Welcome back{% endblock %}
+{% block auth_intro %}
+    <p class="auth-intro">Log in to your EasyDoctor account.</p>
+{% endblock %}
+
+{% block auth_body %}
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% include "partials/_form_errors.html" with form=form %}
+    {% include "partials/_form_field.html" with field=form.username %}
+    {% include "partials/_form_field.html" with field=form.password password=True %}
+    <div class="text-end mb-4">
+        <a class="small-link" href="{% url 'accounts:password-reset' %}">Forgot your password?</a>
+    </div>
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="btn btn-ed-primary btn-lg w-100">Log in</button>
+</form>
+<p class="auth-footnote">New to EasyDoctor? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+{% endblock %}

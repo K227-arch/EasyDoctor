@@ -36,6 +36,8 @@ VIEW_PERMISSIONS = {
 ACTION_PERMISSIONS = {
     'change_user_status': 'accounts.change_user',
     'review_verification': REVIEW_PERMISSION,
+    'add_hospital': 'hospitals.add_hospital',        # add by hand or import a CSV file
+    'change_hospital': 'hospitals.change_hospital',  # edit a hospital's details
     'review_hospital': 'hospitals.review_hospital',
     'review_affiliation': 'hospitals.review_hospitalaffiliation',
     'change_category': 'services.change_servicecategory',

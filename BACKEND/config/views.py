@@ -1,7 +1,7 @@
 """
 Public pages of the EasyDoctor website.
 
-Templates live in FRONTEND/templates (see TEMPLATES['DIRS'] in settings).
+Templates live in BACKEND/templates (see TEMPLATES['DIRS'] in settings).
 """
 
 from django.db.models import Prefetch

@@ -1,0 +1,116 @@
+{% extends "professionals/_layout.html" %}
+
+{% block title %}My Availability | EasyDoctor{% endblock %}
+{% block page_title %}My Availability{% endblock %}
+{% block page_heading %}My availability{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Add the times you can make home visits. All dates and times are Kampala time (EAT).</p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-4">
+        <form class="ed-card availability-form" method="post" novalidate aria-labelledby="add-slot-heading">
+            {% csrf_token %}
+            <h2 class="card-title-ed" id="add-slot-heading">Add a time slot</h2>
+            {% include "partials/_form_errors.html" with form=form %}
+            {% include "partials/_form_field.html" with field=form.date %}
+            <div class="row g-3">
+                <div class="col-6">{% include "partials/_form_field.html" with field=form.start_time %}</div>
+                <div class="col-6">{% include "partials/_form_field.html" with field=form.end_time %}</div>
+            </div>
+            <button type="submit" class="btn btn-ed-primary w-100 mt-2"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add slot</button>
+            <p class="text-muted-ed small mt-3 mb-0">Slots cannot overlap on the same date or be set in the past. Patients only see your open slots once you are verified.</p>
+        </form>
+    </div>
+
+    <div class="col-xl-8">
+        <nav class="status-tabs" aria-label="Show slots">
+            {% for tab in tabs %}
+                <a class="status-tab {% if tab.value == show %}active{% endif %}"
+                   href="{% url 'professionals:availability' %}?show={{ tab.value }}"
+                   {% if tab.value == show %}aria-current="page"{% endif %}>
+                    {{ tab.label }} <span class="status-tab-count">{{ tab.count }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+
+        <ul class="slot-rows">
+            {% for slot in page %}
+                <li class="ed-card slot-row">
+                    <div class="appointment-date" aria-hidden="true">
+                        <span class="appointment-day">{{ slot.date|date:"d" }}</span>
+                        <span class="appointment-month">{{ slot.date|date:"M" }}</span>
+                    </div>
+                    <div class="slot-row-body">
+                        <div class="slot-row-heading">
+                            <h3 class="slot-row-time">
+                                <time datetime="{{ slot.date|date:'Y-m-d' }}T{{ slot.start_time|time:'H:i' }}">{{ slot.date|date:"l j F Y" }}</time>,
+                                {{ slot.start_time|time:"H:i" }}&ndash;{{ slot.end_time|time:"H:i" }}
+                            </h3>
+                            <div class="slot-row-badges">
+                                {% if slot.holding %}
+                                    <span class="ed-status ed-status-premium">Booked</span>
+                                {% elif slot.ended %}
+                                    <span class="ed-status">Ended</span>
+                                {% elif slot.is_available %}
+                                    <span class="ed-status ed-status-success">Open</span>
+                                {% endif %}
+                                {% if not slot.is_available %}<span class="ed-status ed-status-info">Unavailable</span>{% endif %}
+                            </div>
+                        </div>
+
+                        {% if slot.history %}
+                            <ul class="slot-history" aria-label="Appointments for this slot">
+                                {% for appointment in slot.history %}
+                                    <li>
+                                        {% include "patients/_appointment_status.html" %}
+                                        <span>{{ appointment.service.name }} for {{ appointment.patient.user.get_full_name }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+
+                        <div class="slot-row-actions">
+                            {% if not slot.ended %}
+                                <a class="btn btn-ed-outline btn-sm" href="{% url 'professionals:edit-slot' slot.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Edit<span class="visually-hidden"> slot on {{ slot.date|date:"j F" }} at {{ slot.start_time|time:"H:i" }}</span></a>
+                                <form method="post" action="{% url 'professionals:toggle-slot' slot.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-ed-outline btn-sm">
+                                        {% if slot.is_available %}<i class="bi bi-slash-circle" aria-hidden="true"></i> Mark unavailable{% else %}<i class="bi bi-check2-circle" aria-hidden="true"></i> Mark available{% endif %}
+                                    </button>
+                                </form>
+                            {% endif %}
+                            {% if not slot.history %}
+                                <form method="post" action="{% url 'professionals:remove-slot' slot.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger">Remove</button>
+                                </form>
+                            {% else %}
+                                <span class="appointment-hint">Kept as appointment history; it cannot be removed.</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </li>
+            {% empty %}
+                <li class="empty-state">
+                    <i class="bi bi-clock" aria-hidden="true"></i>
+                    <p class="mb-0">
+                        {% if show == 'past' %}You have no past slots.{% elif show == 'history' %}None of your slots have appointments yet.{% else %}You have no upcoming slots. Add one to start receiving requests.{% endif %}
+                    </p>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if page.paginator.num_pages > 1 %}
+            <nav aria-label="Slot pages">
+                <ul class="pagination justify-content-center mt-4">
+                    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="{% querystring page=page.previous_page_number %}">Previous</a></li>{% endif %}
+                    <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+                    {% if page.has_next %}<li class="page-item"><a class="page-link" href="{% querystring page=page.next_page_number %}">Next</a></li>{% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

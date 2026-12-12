@@ -5,6 +5,7 @@
  *
  * Keep this list in step with REACT_PAGES in BACKEND/config/spa.py.
  */
+// ":id" stands for a number, as <int:pk> does in BACKEND/config/spa.py.
 export const REACT_PAGES = [
   '/',
   '/accounts/login/',
@@ -13,9 +14,15 @@ export const REACT_PAGES = [
   '/patient/find-healthcare/',
   '/patient/notifications/',
   '/patient/professionals/',
+  '/administration/hospitals/',
+  '/administration/hospitals/new/',
+  '/administration/hospitals/import/',
+  '/administration/hospitals/:id/',
 ];
+
+const PATTERNS = REACT_PAGES.map((page) => new RegExp(`^${page.replace(/:id/g, '\\d+')}$`));
 
 export function isReactPage(url) {
   const path = url.split(/[?#]/)[0];
-  return REACT_PAGES.includes(path);
+  return PATTERNS.some((pattern) => pattern.test(path));
 }

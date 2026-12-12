@@ -1,0 +1,133 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}Find Professionals | EasyDoctor{% endblock %}
+{% block page_title %}Find Professionals{% endblock %}
+{% block page_heading %}Find a healthcare professional{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Every professional listed here has been verified by EasyDoctor and holds a current licence.</p>{% endblock %}
+
+{% block page %}
+{% comment %}
+A compact name search with a Filters (funnel) button beside it. The other
+filters live in a panel that is closed by default and opens below the search
+row (Bootstrap collapse). It starts open only when one of its filters has an
+error. All fields belong to one GET form, so the query parameters,
+combined filtering and pagination are unchanged.
+{% endcomment %}
+<form class="search-bar" method="get" role="search" aria-label="Search professionals">
+    {% if form.non_field_errors %}{% include "partials/_form_errors.html" with form=form %}{% endif %}
+    <div class="search-row">
+        <div class="search-name">
+            <label class="visually-hidden" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+            <i class="bi bi-search search-name-icon" aria-hidden="true"></i>
+            {{ form.q }}
+        </div>
+        <button type="submit" class="btn btn-ed-primary search-submit">
+            <i class="bi bi-search d-sm-none" aria-hidden="true"></i><span class="d-none d-sm-inline">Search</span><span class="visually-hidden d-sm-none">Search</span>
+        </button>
+        <button type="button" class="filter-toggle" data-bs-toggle="collapse" data-bs-target="#filterPanel"
+                aria-controls="filterPanel" aria-expanded="{% if filters_open %}true{% else %}false{% endif %}">
+            <i class="bi bi-funnel" aria-hidden="true"></i>
+            <span class="filter-toggle-label">Filters</span>
+            {% if active_filter_count %}
+                <span class="filter-toggle-badge">{{ active_filter_count }}<span class="visually-hidden"> active</span></span>
+            {% endif %}
+        </button>
+    </div>
+    {% if form.q.errors %}
+        <div class="invalid-feedback d-block">
+            {% for error in form.q.errors %}<i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ error }}{% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="collapse {% if filters_open %}show{% endif %}" id="filterPanel">
+    <div class="ed-card filter-panel">
+    <div class="filter-grid">
+        {% include "partials/_form_field.html" with field=form.service %}
+        {% include "partials/_form_field.html" with field=form.district %}
+        {% include "partials/_form_field.html" with field=form.professional_title %}
+        <div class="ed-field" role="group" aria-labelledby="filterAvailabilityLabel">
+            <span class="form-label" id="filterAvailabilityLabel">Availability</span>
+            <div class="form-check filter-check">
+                {{ form.available }}
+                <label class="form-check-label" for="{{ form.available.id_for_label }}">{{ form.available.label }}</label>
+            </div>
+        </div>
+        {% include "partials/_form_field.html" with field=form.available_date %}
+    </div>
+    <div class="filter-actions">
+        <a class="btn btn-ed-outline" href="{% url 'patients:professionals' %}">Clear filters</a>
+        <button type="submit" class="btn btn-ed-primary"><i class="bi bi-check2" aria-hidden="true"></i> Apply filters</button>
+    </div>
+    </div>
+    </div>
+</form>
+
+<div class="search-results">
+    {% if page is None %}
+        <div class="alert alert-warning" role="alert">Please correct the highlighted filters to see results.</div>
+    {% else %}
+        <p class="results-count" role="status">
+            <span>{{ page.paginator.count }} verified professional{{ page.paginator.count|pluralize }}{% if filters_applied %} match{{ page.paginator.count|pluralize:"es," }} your filters{% endif %}</span>
+            {% if filters_applied %}<a class="results-clear" href="{% url 'patients:professionals' %}">Clear all</a>{% endif %}
+        </p>
+        {% if page %}
+        {% comment %}
+        Compact profile cards in a responsive grid (CSS Grid, auto-fill): about
+        3-4 per row on a laptop, 2 on a tablet, 1 on a phone. Long text is cut
+        with an ellipsis; the full text is in the title attribute.
+        {% endcomment %}
+        <ul class="professional-grid">
+        {% for professional in page %}
+            <li>
+            <article class="professional-card">
+                {% include "patients/_professional_avatar.html" %}
+                <div class="professional-card-body">
+                    <div class="professional-card-heading">
+                        <h2 class="professional-name" title="{{ professional.user.get_full_name }}">{{ professional.user.get_full_name }}</h2>
+                        <span class="ed-status ed-status-success">Verified</span>
+                    </div>
+                    <p class="professional-title" title="{{ professional.get_professional_title_display }} · {{ professional.qualification }}">{{ professional.get_professional_title_display }} &middot; {{ professional.qualification }}</p>
+                    <ul class="professional-facts">
+                        <li><i class="bi bi-briefcase" aria-hidden="true"></i><span>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }} experience</span></li>
+                        <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span title="{{ professional.district }}">{{ professional.district }}</span></li>
+                        {% if professional.discovery_affiliations %}
+                        <li><i class="bi bi-hospital" aria-hidden="true"></i><span title="{% for a in professional.discovery_affiliations %}{{ a.hospital.name }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for a in professional.discovery_affiliations %}{{ a.hospital.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>
+                        {% endif %}
+                        {% if professional.discovery_slots %}
+                            <li class="professional-next-slot"><i class="bi bi-calendar2-check" aria-hidden="true"></i><span>Next slot {{ professional.discovery_slots.0.date|date:"D j M" }}, {{ professional.discovery_slots.0.start_time|time:"H:i" }}</span></li>
+                        {% endif %}
+                    </ul>
+                    <a class="btn btn-ed-primary btn-sm professional-card-link" href="{% url 'patients:professional-detail' professional.pk %}">
+                        View profile<span class="visually-hidden"> of {{ professional.user.get_full_name }}</span>
+                    </a>
+                </div>
+            </article>
+            </li>
+        {% endfor %}
+        </ul>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-person-heart" aria-hidden="true"></i>
+                {% if filters_applied %}
+                    <h2 class="empty-state-title">No professionals match your search</h2>
+                    <p>No verified professionals match these filters. Try a different name, or remove a filter to see more.</p>
+                    <a class="btn btn-ed-outline btn-sm" href="{% url 'patients:professionals' %}">Clear all filters</a>
+                {% else %}
+                    <h2 class="empty-state-title">No professionals available yet</h2>
+                    <p class="mb-0">Verified professionals will appear here as they join EasyDoctor. Please check back soon.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if page.paginator.num_pages > 1 %}
+            <nav aria-label="Results pages">
+                <ul class="pagination justify-content-center mt-4">
+                    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="{% querystring page=page.previous_page_number %}">Previous</a></li>{% endif %}
+                    <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+                    {% if page.has_next %}<li class="page-item"><a class="page-link" href="{% querystring page=page.next_page_number %}">Next</a></li>{% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

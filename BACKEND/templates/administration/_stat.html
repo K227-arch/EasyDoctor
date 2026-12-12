@@ -1,0 +1,8 @@
+{# One headline figure. url (optional), icon, value, label #}
+<div class="col-sm-6 col-xl-4 col-xxl">
+    {% if url %}<a class="stat-card" href="{{ url }}">{% else %}<div class="stat-card">{% endif %}
+        <span class="stat-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+        <span class="ed-stat-value">{{ value }}</span>
+        <span class="ed-stat-label">{{ label }}</span>
+    {% if url %}</a>{% else %}</div>{% endif %}
+</div>

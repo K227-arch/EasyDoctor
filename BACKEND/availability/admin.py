@@ -3,6 +3,7 @@ from django.db.models import Exists, OuterRef
 from django.urls import reverse
 from django.utils.html import format_html
 
+from professionals.eligibility import eligible_professionals
 from verification.services import current_verifications
 
 from .models import AvailabilitySlot
@@ -61,9 +62,10 @@ class AvailabilitySlotAdmin(admin.ModelAdmin):
     )
 
     def get_queryset(self, request):
-        # One subquery instead of a verification lookup per row.
+        # Subqueries instead of a verification and eligibility lookup per row.
         return super().get_queryset(request).annotate(
             _verified=Exists(current_verifications().filter(professional=OuterRef('professional'))),
+            _eligible=Exists(eligible_professionals().filter(pk=OuterRef('professional'))),
         )
 
     @admin.display(description='Professional', ordering='professional__user__last_name')
@@ -80,7 +82,7 @@ class AvailabilitySlotAdmin(admin.ModelAdmin):
 
     @admin.display(description='Shown to patients', boolean=True)
     def shown_to_patients(self, obj):
-        return obj.is_available and not obj.has_ended and obj._verified
+        return obj.is_available and not obj.has_ended and obj._eligible
 
     @admin.display(description='Professional profile')
     def professional_profile_link(self, obj):

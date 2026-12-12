@@ -44,7 +44,6 @@ def professional_card(profile):
         'qualification': profile.qualification,
         'years_of_experience': profile.years_of_experience,
         'district': profile.district,
-        'practice_type': profile.get_practice_type_display(),
         'affiliations': [a.hospital.name for a in profile.discovery_affiliations],
         # Formatted as the template does: date:"D j M" and time:"H:i".
         'next_slot': {
@@ -71,7 +70,7 @@ def page_data(page):
 class ProfessionalSearchView(APIView):
     """
     GET with the same query string as /patient/professionals/ (q, service,
-    district, professional_title, practice_type, available, available_date,
+    district, professional_title, available, available_date,
     page). `page` is null when a filter is invalid; the form then carries
     the errors, as on the old page.
     """

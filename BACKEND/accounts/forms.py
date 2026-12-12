@@ -180,7 +180,7 @@ class ProfessionalProfileRegistrationForm(StyledFormMixin, forms.ModelForm):
         model = ProfessionalProfile
         fields = (
             'professional_title', 'professional_council', 'registration_number',
-            'qualification', 'years_of_experience', 'district', 'practice_type',
+            'qualification', 'years_of_experience', 'district',
         )
         labels = {
             'professional_title': 'Professional category',
@@ -194,7 +194,6 @@ class ProfessionalProfileRegistrationForm(StyledFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         _with_placeholder_choice(self.fields['professional_title'], 'Select your category')
         _with_placeholder_choice(self.fields['professional_council'], 'Select your council')
-        _with_placeholder_choice(self.fields['practice_type'], 'Select your practice type')
         self.fields['years_of_experience'].widget.attrs.update({'min': 0, 'max': 70})
 
 

@@ -1,0 +1,43 @@
+{% extends "partials/_app_shell.html" %}
+{% comment %}
+Healthcare professional dashboard layout: the shared dashboard shell with
+the professional's navigation. Views pass active_nav, unread_notifications,
+pending_requests and profile.
+{% endcomment %}
+
+{% block sidebar_label %}Professional dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<a class="app-nav-link {% if active_nav == 'overview' %}active{% endif %}" href="{% url 'professionals:dashboard' %}" {% if active_nav == 'overview' %}aria-current="page"{% endif %}>
+    <i class="bi bi-grid" aria-hidden="true"></i> Overview
+</a>
+<a class="app-nav-link {% if active_nav == 'appointments' %}active{% endif %}" href="{% url 'professionals:appointments' %}" {% if active_nav == 'appointments' %}aria-current="page"{% endif %}>
+    <i class="bi bi-calendar2-heart" aria-hidden="true"></i> Appointments
+    {% if pending_requests %}<span class="app-nav-badge">{{ pending_requests }}<span class="visually-hidden"> pending</span></span>{% endif %}
+</a>
+<a class="app-nav-link {% if active_nav == 'availability' %}active{% endif %}" href="{% url 'professionals:availability' %}" {% if active_nav == 'availability' %}aria-current="page"{% endif %}>
+    <i class="bi bi-clock" aria-hidden="true"></i> My Availability
+</a>
+<a class="app-nav-link {% if active_nav == 'services' %}active{% endif %}" href="{% url 'professionals:services' %}" {% if active_nav == 'services' %}aria-current="page"{% endif %}>
+    <i class="bi bi-heart-pulse" aria-hidden="true"></i> My Services
+</a>
+<a class="app-nav-link {% if active_nav == 'notifications' %}active{% endif %}" href="{% url 'professionals:notifications' %}" {% if active_nav == 'notifications' %}aria-current="page"{% endif %}>
+    <i class="bi bi-bell" aria-hidden="true"></i> Notifications
+    {% if unread_notifications %}<span class="app-nav-badge">{{ unread_notifications }}<span class="visually-hidden"> unread</span></span>{% endif %}
+</a>
+<a class="app-nav-link {% if active_nav == 'profile' %}active{% endif %}" href="{% url 'professionals:profile' %}" {% if active_nav == 'profile' %}aria-current="page"{% endif %}>
+    <i class="bi bi-person-badge" aria-hidden="true"></i> My Profile
+</a>
+<a class="app-nav-link {% if active_nav == 'affiliations' %}active{% endif %}" href="{% url 'professionals:affiliations' %}" {% if active_nav == 'affiliations' %}aria-current="page"{% endif %}>
+    <i class="bi bi-hospital" aria-hidden="true"></i> Hospital Affiliations
+</a>
+{% endblock %}
+
+{% block notifications_url %}{% url 'professionals:notifications' %}{% endblock %}
+
+{% block account_avatar %}{% if profile %}{% include "patients/_professional_avatar.html" with professional=profile size="sm" %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block account_links %}
+<li><a class="dropdown-item" href="{% url 'professionals:profile' %}"><i class="bi bi-person-badge me-2" aria-hidden="true"></i>My profile</a></li>
+<li><a class="dropdown-item" href="{% url 'professionals:change-password' %}"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Change password</a></li>
+{% endblock %}

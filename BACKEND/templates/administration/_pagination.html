@@ -1,0 +1,21 @@
+{# Pagination for page_obj, keeping the current filters in the query string. #}
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3" aria-label="Pages">
+    <span class="small text-muted-ed">Showing {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</span>
+    <ul class="pagination mb-0">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+        <li class="page-item active" aria-current="page"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% elif page_obj.paginator.count %}
+<p class="small text-muted-ed mt-3 mb-0">{{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</p>
+{% endif %}

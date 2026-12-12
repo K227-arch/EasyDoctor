@@ -21,6 +21,7 @@ from appointments.services import (
 )
 from availability.models import AvailabilitySlot, kampala_now
 from hospitals.models import ApprovalStatus, Hospital, HospitalAffiliation
+from hospitals.testing import TEST_HOSPITAL_NAME, approve_affiliation
 from notifications.models import Notification, NotificationType
 from patients.models import PatientProfile
 from professionals.models import ProfessionalProfile
@@ -68,7 +69,12 @@ class AdminDashboardTestCase(TestCase):
         PatientProfile.objects.create(user=user, district='Kampala', address='Plot 4, Kira Road')
         return user
 
-    def make_professional(self, last_name='Akello', *, verify=True, slots=2):
+    def make_professional(self, last_name='Akello', *, verify=True, slots=2, affiliated=True,
+                          affiliation_hospital=None):
+        """
+        affiliated: give them an approved affiliation (needed to be bookable),
+        with affiliation_hospital if given, else the shared test hospital.
+        """
         n = next(_counter)
         user = User.objects.create_user(
             f'{last_name.lower()}{n}@example.com', PASSWORD, first_name='Grace', last_name=last_name,
@@ -81,6 +87,8 @@ class AdminDashboardTestCase(TestCase):
             practice_type=ProfessionalProfile.PracticeType.INDEPENDENT,
         )
         ProfessionalService.objects.create(professional=profile, service=self.service())
+        if affiliated:
+            approve_affiliation(profile, hospital=affiliation_hospital)
         if verify:
             self.pending_record(profile).record_decision(
                 status=VerificationStatus.VERIFIED, checked_by=self.admin,
@@ -178,7 +186,10 @@ class AccessTests(AdminDashboardTestCase):
                     self.assertEqual(self.client.post(url, data).status_code, 403)
         # Nothing was changed by any of those requests.
         self.assertFalse(Appointment.objects.filter(status=AppointmentStatus.CANCELLED).exists())
-        self.assertFalse(Hospital.objects.filter(status=ApprovalStatus.APPROVED).exists())
+        # (The shared test hospital is approved by the fixture, to make professionals bookable.)
+        self.assertFalse(
+            Hospital.objects.filter(status=ApprovalStatus.APPROVED).exclude(name=TEST_HOSPITAL_NAME).exists()
+        )
         self.assertTrue(ServiceCategory.objects.filter(is_active=False).count() == 0)
 
     def test_sections_need_their_view_permission(self):
@@ -220,14 +231,16 @@ class StatisticsTests(AdminDashboardTestCase):
     def setUp(self):
         super().setUp()
         self.patients = [self.make_patient(), self.make_patient('Bosco')]
-        self.verified = self.make_professional('Verified')
-        self.awaiting = [self.make_professional('Waiting', verify=False),
-                         self.make_professional('Reviewing', verify=False)]
-        self.pending_record(self.awaiting[1]).record_decision(
-            status=VerificationStatus.UNDER_REVIEW, checked_by=self.admin)
-        self.make_hospital('Approved Hospital', ApprovalStatus.APPROVED)
+        # Hospitals first: the verified professional is affiliated with the
+        # approved one (needed to be bookable), so no other hospital is added.
+        approved = self.make_hospital('Approved Hospital', ApprovalStatus.APPROVED)
         self.make_hospital('Pending One')
         self.make_hospital('Pending Two')
+        self.verified = self.make_professional('Verified', affiliation_hospital=approved)
+        self.awaiting = [self.make_professional('Waiting', verify=False, affiliated=False),
+                         self.make_professional('Reviewing', verify=False, affiliated=False)]
+        self.pending_record(self.awaiting[1]).record_decision(
+            status=VerificationStatus.UNDER_REVIEW, checked_by=self.admin)
         self.pending = self.book(self.patients[0], self.verified, 0)
         self.rejected = self.book(self.patients[1], self.verified, 1)
         reject_appointment(self.verified.user, self.rejected)
@@ -447,7 +460,7 @@ class HospitalTests(AdminDashboardTestCase):
     def setUp(self):
         super().setUp()
         self.hospital = self.make_hospital()
-        self.pro = self.make_professional()
+        self.pro = self.make_professional(affiliated=False)  # these tests look at affiliations directly
         self.affiliation = HospitalAffiliation.objects.create(
             hospital=self.hospital, professional=self.pro, position='Ward Nurse', start_date=kampala_now().date(),
         )
@@ -481,7 +494,7 @@ class HospitalTests(AdminDashboardTestCase):
         self.assertEqual(self.hospital.status, ApprovalStatus.REJECTED)
 
     def test_hospital_approval_does_not_verify_professionals(self):
-        unverified = self.make_professional('Unverified', verify=False)
+        unverified = self.make_professional('Unverified', verify=False, affiliated=False)
         HospitalAffiliation.objects.create(hospital=self.hospital, professional=unverified,
                                            position='Nurse', start_date=kampala_now().date())
         self.review_hospital('approve')

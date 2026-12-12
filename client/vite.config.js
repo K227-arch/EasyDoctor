@@ -41,13 +41,13 @@ export default defineConfig(({ command }) => ({
     host: '127.0.0.1',
     port: 5173,
     strictPort: false,
-    // easydoctor.css is imported from ../FRONTEND/static/css (one shared file).
-    fs: { allow: ['..'] },
     proxy: {
       '/api': toDjango,
       '/static': toDjango,
       '/media': toDjango,
-      '/admin': toDjango,
+      // The Django admin only: a plain '/admin' key would also catch
+      // /administration/... (keys are prefixes) and skip the React check below.
+      '^/admin(/|$)': toDjango,
       '/accounts': pagesToDjango,
       '/patient': pagesToDjango,
       '/professional': pagesToDjango,

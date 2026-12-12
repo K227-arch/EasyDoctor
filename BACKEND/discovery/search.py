@@ -1,35 +1,31 @@
 """
 Patient-facing professional search.
 
-Eligibility and every filter are built from the owning apps' own query
-helpers, so the rules stay defined in one place:
-- verification: current_verifications() (Verified, licence not expired,
-  for the registration details on the profile today);
+Who may be found is decided by professionals.eligibility (active account,
+complete profile, current verification, an approved affiliation with an
+approved hospital, an active service). The filters and result details are
+built from the owning apps' own query helpers:
 - services: ProfessionalService.objects.active();
 - availability: AvailabilitySlot.objects.open();
-- hospitals: HospitalAffiliation.objects.approved() (shown only; it never
-  counts as verification).
+- hospitals: HospitalAffiliation.objects.approved() (the affiliations shown;
+  an affiliation is required, but it never counts as licence verification).
 """
 
 from django.db.models import Exists, OuterRef, Prefetch
 
-from accounts.models import User
 from availability.models import AvailabilitySlot
 from hospitals.models import HospitalAffiliation
-from professionals.models import ProfessionalProfile
+from professionals.eligibility import eligible_professionals
 from services.models import ProfessionalService
 from verification.models import ProfessionalVerification
-from verification.services import current_verifications
+
+__all__ = [
+    'eligible_professionals', 'get_discoverable_professional',
+    'search_professionals', 'with_discovery_details',
+]
 
 # How many upcoming open slots each result lists.
 SLOTS_PER_PROFESSIONAL = 10
-
-# Profile fields that must be filled in for a profile to count as complete.
-# (The model requires them, but rows saved without validation are skipped too.)
-_REQUIRED_TEXT_FIELDS = (
-    'professional_title', 'registration_number', 'professional_council',
-    'qualification', 'district', 'practice_type', 'user__first_name', 'user__last_name',
-)
 
 
 def _open_slots(professional_ref, on_date=None):
@@ -39,29 +35,8 @@ def _open_slots(professional_ref, on_date=None):
     return slots
 
 
-def eligible_professionals():
-    """
-    Professionals patients may discover:
-    - active user account with the Healthcare Professional role;
-    - complete profile;
-    - a current Verified verification (unexpired licence where one is recorded);
-    - offers at least one active home care service.
-    """
-    qs = ProfessionalProfile.objects.filter(
-        user__is_active=True,
-        user__role=User.Role.HEALTHCARE_PROFESSIONAL,
-        years_of_experience__isnull=False,
-        pk__in=current_verifications().values('professional'),
-    ).filter(
-        Exists(ProfessionalService.objects.active().filter(professional=OuterRef('pk'))),
-    )
-    for field in _REQUIRED_TEXT_FIELDS:
-        qs = qs.exclude(**{field: ''})
-    return qs
-
-
 def search_professionals(*, service=None, district='', professional_title='',
-                         practice_type='', available=False, available_date=None):
+                         available=False, available_date=None):
     """
     Eligible professionals matching every filter given (filters combine with AND).
     `available_date` implies `available`.
@@ -75,8 +50,6 @@ def search_professionals(*, service=None, district='', professional_title='',
         qs = qs.filter(district__iexact=' '.join(district.split()))
     if professional_title:
         qs = qs.filter(professional_title=professional_title)
-    if practice_type:
-        qs = qs.filter(practice_type=practice_type)
     if available or available_date:
         qs = qs.filter(Exists(_open_slots(OuterRef('pk'), available_date)))
     return qs.order_by('user__last_name', 'user__first_name', 'pk')

@@ -421,3 +421,65 @@ class AdminPermissionTests(TestCase):
         response = self.client.get(f'/admin/hospitals/hospital/{self.hospital.pk}/change/')
         self.assertContains(response, 'Medical Officer')
         self.assertContains(response, 'doc@example.com')
+
+
+class RequestAffiliationServiceTests(TestCase):
+    """hospitals.services.request_affiliation: own profile only, always Pending."""
+
+    def setUp(self):
+        from . import services
+        self.services = services
+        self.hospital = make_hospital(status=ApprovalStatus.APPROVED)
+        self.pro = make_professional('doc@example.com')
+
+    def request(self, user=None, hospital=None, **changes):
+        data = {'position': 'Medical Officer', 'start_date': date(2024, 1, 15)}
+        data.update(changes)
+        return self.services.request_affiliation(
+            user or self.pro.user, hospital=hospital or self.hospital, **data,
+        )
+
+    def test_creates_pending_request_for_own_profile(self):
+        affiliation = self.request(department='Surgery')
+        self.assertEqual((affiliation.professional, affiliation.status, affiliation.department),
+                         (self.pro, ApprovalStatus.PENDING, 'Surgery'))
+
+    def test_only_active_professionals_with_a_profile_may_request(self):
+        from django.core.exceptions import PermissionDenied
+
+        User = get_user_model()
+        patient = User.objects.create_user('pat@example.com', 'S3cure-pass!', first_name='P',
+                                           last_name='T', role=User.Role.PATIENT)
+        no_profile = User.objects.create_user('np@example.com', 'S3cure-pass!', first_name='N',
+                                              last_name='P', role=User.Role.HEALTHCARE_PROFESSIONAL)
+        inactive = self.pro.user
+        inactive.is_active = False
+        inactive.save()
+        for user in (patient, no_profile, inactive):
+            with self.subTest(user=user.email), self.assertRaises(PermissionDenied):
+                self.request(user=user)
+        self.assertFalse(HospitalAffiliation.objects.exists())
+
+    def test_hospital_must_be_approved_at_the_time_of_the_request(self):
+        stale = Hospital.objects.get(pk=self.hospital.pk)
+        Hospital.objects.filter(pk=self.hospital.pk).update(status=ApprovalStatus.PENDING)
+        with self.assertRaises(ValidationError) as ctx:
+            self.request(hospital=stale)  # the object in hand still says Approved
+        self.assertIn('hospital', ctx.exception.message_dict)
+        self.assertFalse(HospitalAffiliation.objects.exists())
+
+    def test_duplicates_blocked_and_reapplying_after_rejection_allowed(self):
+        first = self.request()
+        with self.assertRaisesMessage(ValidationError, self.services.DUPLICATE_PENDING_MESSAGE):
+            self.request()
+        first.reject()
+        second = self.request()
+        self.assertEqual(second.status, ApprovalStatus.PENDING)
+        second.approve()
+        with self.assertRaisesMessage(ValidationError, self.services.ALREADY_APPROVED_MESSAGE):
+            self.request()
+        self.assertEqual(self.pro.hospital_affiliations.count(), 2)
+
+    def test_service_has_no_way_to_set_status(self):
+        with self.assertRaises(TypeError):
+            self.request(status=ApprovalStatus.APPROVED)

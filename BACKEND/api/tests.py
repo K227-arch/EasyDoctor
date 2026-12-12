@@ -179,7 +179,8 @@ class ProfessionalSearchApiTests(PatientDashboardTestCase):
         self.assertEqual(self.names(service=service('Wound cleaning').pk), ['Akello'])
         self.assertEqual(self.names(district='wakiso'), ['Mugisha'])
         self.assertEqual(self.names(professional_title=Title.DOCTOR), ['Mugisha'])
-        self.assertEqual(self.names(practice_type=Practice.INDEPENDENT), ['Akello'])
+        # practice_type is no longer a filter: the parameter is ignored.
+        self.assertEqual(self.names(practice_type=Practice.INDEPENDENT), ['Akello', 'Mugisha'])
         self.assertEqual(self.names(available='on'), ['Akello'])
         self.assertEqual(self.names(available_date=tomorrow().isoformat()), ['Akello'])
         self.assertEqual(self.names(q='grace akello'), ['Akello'])
@@ -193,7 +194,7 @@ class ProfessionalSearchApiTests(PatientDashboardTestCase):
         slot = self.first_slot(self.akello)
         self.assertEqual(card['initials'], 'GA')
         self.assertEqual(card['professional_title'], 'Nurse')
-        self.assertEqual(card['practice_type'], 'Independent')
+        self.assertNotIn('practice_type', card)
         self.assertEqual(card['next_slot']['start_time'], '09:00')
         self.assertEqual(card['next_slot']['date'], slot.date.strftime('%a ') + str(slot.date.day) + slot.date.strftime(' %b'))
         text = str(card)
@@ -216,7 +217,7 @@ class ProfessionalSearchApiTests(PatientDashboardTestCase):
 
     def test_form_matches_the_old_page_fields(self):
         fields = self.search()['form']['fields']
-        self.assertEqual(list(fields), ['q', 'service', 'district', 'professional_title', 'practice_type',
+        self.assertEqual(list(fields), ['q', 'service', 'district', 'professional_title',
                                         'available', 'available_date', 'page', 'page_size'])
         self.assertEqual(fields['q']['attrs']['placeholder'], 'e.g. Grace Akello')
         self.assertEqual(fields['service']['choices'][0], {'value': '', 'label': 'All services'})

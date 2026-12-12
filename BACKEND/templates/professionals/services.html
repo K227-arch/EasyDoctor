@@ -1,0 +1,88 @@
+{% extends "professionals/_layout.html" %}
+
+{% block title %}My Services | EasyDoctor{% endblock %}
+{% block page_title %}My Services{% endblock %}
+{% block page_heading %}My services{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Choose the home healthcare services you offer. Patients can only request the services you select.</p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form class="ed-card" method="post" novalidate aria-labelledby="catalogue-heading">
+            {% csrf_token %}
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="catalogue-heading">Service catalogue</h2>
+                <span class="text-muted-ed small">{{ selected|length }} selected</span>
+            </div>
+            {% include "partials/_form_errors.html" with form=form %}
+            {% if form.services.errors %}
+                <div class="alert alert-danger" role="alert">
+                    {% for error in form.services.errors %}<div><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</div>{% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="service-picker">
+                {% for group in categories %}
+                    <details class="service-group" {% if group.selected_count %}open{% endif %}>
+                        <summary>
+                            <span class="icon-tile"><i class="bi {{ group.icon }}" aria-hidden="true"></i></span>
+                            <span class="service-group-name">{{ group.category.name }}</span>
+                            <span class="service-group-count">{{ group.selected_count }} of {{ group.services|length }}<span class="visually-hidden"> selected</span></span>
+                            <i class="bi bi-chevron-down service-group-chevron" aria-hidden="true"></i>
+                        </summary>
+                        <fieldset class="service-group-body">
+                            <legend class="visually-hidden">{{ group.category.name }} services</legend>
+                            {% if group.category.description %}<p class="text-muted-ed small">{{ group.category.description }}</p>{% endif %}
+                            {% for service in group.services %}
+                                <div class="form-check service-option">
+                                    <input class="form-check-input" type="checkbox" name="services" value="{{ service.pk }}" id="service-{{ service.pk }}" {% if service.pk in selected %}checked{% endif %}>
+                                    <label class="form-check-label" for="service-{{ service.pk }}">
+                                        {{ service.name }}
+                                        {% if service.description %}<span class="service-option-text">{{ service.description }}</span>{% endif %}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </fieldset>
+                    </details>
+                {% empty %}
+                    <div class="empty-inline">
+                        <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+                        <p class="mb-0">No services are available in the catalogue at the moment.</p>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if categories %}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-ed-primary">Save my services</button>
+                    <span class="text-muted-ed small">Unticking a service removes it. Appointments already made for it are not affected.</span>
+                </div>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="ed-card" aria-labelledby="current-heading">
+            <h2 class="card-title-ed" id="current-heading">Services you offer</h2>
+            {% if current_services %}
+                <ul class="current-services">
+                    {% for service in current_services %}
+                        <li>
+                            <span>
+                                <strong>{{ service.name }}</strong>
+                                <span class="text-muted-ed small d-block">{{ service.category.name }}</span>
+                            </span>
+                            <form method="post" action="{% url 'professionals:remove-service' service.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" aria-label="Remove {{ service.name }}">Remove</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted-ed mb-0">You have not selected any services yet. Patients cannot find you until you offer at least one.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

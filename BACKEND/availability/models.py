@@ -46,16 +46,15 @@ class AvailabilitySlotQuerySet(models.QuerySet):
 
     def bookable(self, now=None):
         """
-        What patients may see: open slots of professionals who are currently
-        verified. Slots of unverified professionals are kept, just not shown;
-        they become visible again once the professional is verified.
+        What patients may see: open slots of professionals who are eligible
+        for new bookings (professionals.eligibility). Slots of ineligible
+        professionals are kept, just not shown; they become visible again once
+        the professional is eligible.
         """
-        # Imported here to keep the verification app's rules in one place.
-        from verification.services import current_verifications
+        # Imported here to keep the eligibility rule in one place.
+        from professionals.eligibility import eligible_professionals
 
-        return self.open(now).filter(
-            professional__in=current_verifications().values('professional')
-        )
+        return self.open(now).filter(professional__in=eligible_professionals())
 
 
 class AvailabilitySlot(models.Model):
@@ -130,13 +129,13 @@ class AvailabilitySlot(models.Model):
     @property
     def is_bookable(self):
         """Mirrors AvailabilitySlotQuerySet.bookable for one slot."""
-        from verification.services import is_professional_verified
+        from professionals.eligibility import is_professional_eligible
 
         return (
             self.is_available
             and not self.has_ended
             and not self.is_booked
-            and is_professional_verified(self.professional)
+            and is_professional_eligible(self.professional)
         )
 
     def overlapping_slots(self):

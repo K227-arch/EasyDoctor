@@ -1,0 +1,58 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}Request an appointment | EasyDoctor{% endblock %}
+{% block page_title %}Request an appointment{% endblock %}
+{% block page_heading %}Request a home visit{% endblock %}
+{% block page_intro %}<p class="app-page-intro"><a class="small-link" href="{% url 'patients:professional-detail' professional.pk %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to {{ professional.user.get_full_name }}</a></p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form class="ed-card" method="post" novalidate>
+            {% csrf_token %}
+            {% include "partials/_form_errors.html" with form=form %}
+            {% if not form.fields.slot.queryset.exists %}
+                <div class="notice">
+                    <i class="bi bi-calendar2-x" aria-hidden="true"></i>
+                    <p class="mb-0">{{ professional.user.get_full_name }} has no open times right now. Please check back later.</p>
+                </div>
+            {% endif %}
+            <fieldset class="form-section">
+                <legend class="form-section-title">Visit</legend>
+                <div class="row g-3">
+                    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.service %}</div>
+                    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.slot %}</div>
+                </div>
+            </fieldset>
+            <fieldset class="form-section">
+                <legend class="form-section-title">Where and how to reach you</legend>
+                <div class="row g-3">
+                    <div class="col-12">{% include "partials/_form_field.html" with field=form.address %}</div>
+                    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.district %}</div>
+                    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.contact_number %}</div>
+                    <div class="col-12">{% include "partials/_form_field.html" with field=form.notes %}</div>
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-ed-primary btn-lg">Send request</button>
+        </form>
+    </div>
+    <div class="col-xl-4">
+        <aside class="ed-card">
+            <div class="profile-header mb-0">
+                {% include "patients/_professional_avatar.html" %}
+                <div>
+                    <p class="professional-name mb-0">{{ professional.user.get_full_name }}</p>
+                    <p class="professional-title mb-0">{{ professional.get_professional_title_display }}</p>
+                </div>
+            </div>
+            <hr>
+            <h2 class="card-title-ed">What happens next</h2>
+            <ol class="steps-list">
+                <li>Your request is sent to {{ professional.user.first_name }} and shows as <strong>Pending</strong>.</li>
+                <li>They accept or decline it. You will get a notification either way.</li>
+                <li>You can cancel a pending or accepted request from My Appointments.</li>
+            </ol>
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+Dashboard shell shared by the patient and professional dashboards: sidebar
+navigation, top bar (notifications and account menu) and the page area.
+
+Role layouts (patients/_layout.html, professionals/_layout.html) fill:
+  sidebar_label      accessible name of the sidebar navigation
+  sidebar_nav        the sidebar links
+  notifications_url  where the bell links to
+  topbar_button      (optional) replaces the bell entirely
+  account_links      links in the account menu (above "Log out")
+Pages fill page_title, page_heading, page_intro, page_actions and page.
+Views pass active_nav and unread_notifications.
+{% endcomment %}
+
+{% block meta_robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block body_class %}app-body{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+    <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="appSidebar" aria-labelledby="appSidebarLabel">
+        <div class="app-sidebar-header">
+            <a class="brand brand-light" href="{% url 'home' %}" id="appSidebarLabel">
+                <img src="{% static 'images/logo-mark.svg' %}" alt="" width="34" height="34">
+                <span>EasyDoctor</span>
+            </a>
+            <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close menu"></button>
+        </div>
+        <nav class="app-nav" aria-label="{% block sidebar_label %}Dashboard{% endblock %}">
+            {% block sidebar_nav %}{% endblock %}
+        </nav>
+        <div class="app-sidebar-footer">
+            <a class="app-nav-link" href="{% url 'home' %}"><i class="bi bi-house" aria-hidden="true"></i> EasyDoctor website</a>
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="app-nav-link"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <button class="app-menu-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open menu">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <div class="app-topbar-title">{% block page_title %}{% endblock %}</div>
+            <div class="app-topbar-actions">
+                {% block topbar_button %}
+                <a class="app-icon-button" href="{% block notifications_url %}{% endblock %}"
+                   aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
+                    <i class="bi bi-bell" aria-hidden="true"></i>
+                    {% if unread_notifications %}<span class="app-icon-badge" aria-hidden="true">{{ unread_notifications }}</span>{% endif %}
+                </a>
+                {% endblock %}
+                <div class="dropdown">
+                    <button class="app-account" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        {% block account_avatar %}<span class="avatar avatar-sm" aria-hidden="true">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</span>{% endblock %}
+                        <span class="app-account-name d-none d-sm-inline">{{ user.first_name }}</span>
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text"><strong>{{ user.get_full_name }}</strong><br><small class="text-muted-ed">{{ user.email }}</small></span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% block account_links %}{% endblock %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{% url 'accounts:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log out</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-content">
+            {% include "partials/_messages_inline.html" %}
+            <div class="app-page-header">
+                <div>
+                    <h1 class="app-page-title">{% block page_heading %}{% endblock %}</h1>
+                    {% block page_intro %}{% endblock %}
+                </div>
+                <div class="app-page-actions">{% block page_actions %}{% endblock %}</div>
+            </div>
+            {% block page %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

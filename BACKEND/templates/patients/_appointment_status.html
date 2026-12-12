@@ -1,0 +1,2 @@
+{# Status badge for an appointment.  appointment: the appointment #}
+<span class="ed-status {% if appointment.status == 'accepted' %}ed-status-success{% elif appointment.status == 'pending' %}ed-status-warning{% elif appointment.status == 'rejected' %}ed-status-danger{% elif appointment.status == 'completed' %}ed-status-premium{% endif %}">{{ appointment.get_status_display }}</span>

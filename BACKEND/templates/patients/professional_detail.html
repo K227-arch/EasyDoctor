@@ -1,0 +1,92 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}{{ professional.user.get_full_name }} | EasyDoctor{% endblock %}
+{% block page_title %}Professional profile{% endblock %}
+{% block page_heading %}{{ professional.user.get_full_name }}{% endblock %}
+{% block page_intro %}<p class="app-page-intro"><a class="small-link" href="{% url 'patients:professionals' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to professionals</a></p>{% endblock %}
+{% block page_actions %}
+    <a class="btn btn-ed-primary btn-lg" href="{% url 'patients:request-appointment' professional.pk %}">
+        <i class="bi bi-calendar2-plus" aria-hidden="true"></i> Request an appointment
+    </a>
+{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="ed-card mb-4" aria-labelledby="about-heading">
+            <div class="profile-header">
+                {% include "patients/_professional_avatar.html" with size="lg" %}
+                <div>
+                    <p class="professional-title mb-1">{{ professional.get_professional_title_display }}</p>
+                    <span class="ed-status ed-status-success">Verified by EasyDoctor</span>
+                </div>
+            </div>
+            <h2 class="card-title-ed" id="about-heading">About</h2>
+            {% if professional.bio %}
+                <p class="profile-bio">{{ professional.bio|linebreaksbr }}</p>
+            {% else %}
+                <p class="text-muted-ed">This professional has not added a biography yet.</p>
+            {% endif %}
+            <dl class="detail-list">
+                <div><dt>Qualification</dt><dd>{{ professional.qualification }}</dd></div>
+                <div><dt>Experience</dt><dd>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }}</dd></div>
+                <div><dt>District</dt><dd>{{ professional.district }}</dd></div>
+            </dl>
+        </section>
+
+        {% if professional.discovery_affiliations %}
+            <section class="ed-card mb-4" aria-labelledby="hospital-heading">
+                <h2 class="card-title-ed" id="hospital-heading">Hospital affiliation</h2>
+                <ul class="affiliation-list">
+                    {% for affiliation in professional.discovery_affiliations %}
+                        <li>
+                            <i class="bi bi-hospital" aria-hidden="true"></i>
+                            <div>
+                                <strong>{{ affiliation.hospital.name }}</strong>
+                                <span class="text-muted-ed">{{ affiliation.hospital.get_facility_type_display }}, {{ affiliation.hospital.district }}</span>
+                                <span>{{ affiliation.position }}{% if affiliation.department %}, {{ affiliation.department }}{% endif %}</span>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+        <section class="ed-card" aria-labelledby="services-heading">
+            <h2 class="card-title-ed" id="services-heading">Services offered</h2>
+            {% regroup professional.discovery_services by service.category.name as service_groups %}
+            {% for group in service_groups %}
+                <h3 class="service-group-title">{{ group.grouper }}</h3>
+                <ul class="tag-list mb-3">
+                    {% for assignment in group.list %}<li class="tag">{{ assignment.service.name }}</li>{% endfor %}
+                </ul>
+            {% endfor %}
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="ed-card slots-card" aria-labelledby="slots-heading">
+            <h2 class="card-title-ed" id="slots-heading">Available times</h2>
+            <p class="text-muted-ed small">Times are in Kampala time (EAT).</p>
+            {% if slots %}
+                <ul class="slot-list">
+                    {% for slot in slots %}
+                        <li>
+                            <span>
+                                <strong>{{ slot.date|date:"D j M" }}</strong>
+                                {{ slot.start_time|time:"H:i" }}&ndash;{{ slot.end_time|time:"H:i" }}
+                            </span>
+                            <a class="btn btn-ed-outline btn-sm" href="{% url 'patients:request-appointment' professional.pk %}?slot={{ slot.pk }}">
+                                Request<span class="visually-hidden"> {{ slot.date|date:"j F" }} at {{ slot.start_time|time:"H:i" }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mb-0">No open times right now. Please check back later.</p>
+            {% endif %}
+            <a class="btn btn-ed-primary w-100 mt-3" href="{% url 'patients:request-appointment' professional.pk %}">Request an appointment</a>
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{# Status tabs. tabs: [{key, label, count}], tab: current key. Keeps other filters. #}
+<nav class="status-tabs" aria-label="Filter by status">
+    {% for item in tabs %}
+        <a class="status-tab {% if item.key == tab %}active{% endif %}" href="{% querystring tab=item.key page=None %}" {% if item.key == tab %}aria-current="page"{% endif %}>
+            {{ item.label }} <span class="status-tab-count">{{ item.count }}</span>
+        </a>
+    {% endfor %}
+</nav>

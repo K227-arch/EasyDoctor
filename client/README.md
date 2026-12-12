@@ -12,8 +12,11 @@ other page is still a Django template.
 - React 19, React Router 7, Vite 8
 - Bootstrap 5.3.3 (its own CSS and JavaScript, not react-bootstrap) and
   Bootstrap Icons 1.11.3, the same versions as the templates
-- `FRONTEND/static/css/easydoctor.css`, imported unchanged. There is one
-  shared file, not a copy, so a style change applies to both.
+- `src/styles/easydoctor.css`, the EasyDoctor design system. It is a copy of
+  `BACKEND/static/css/easydoctor.css`, which the remaining Django template pages
+  use. Until those pages move to React, make a style change in both files.
+- The logo and favicon are in `src/assets/images/` and `public/`, so `client/`
+  builds without any file from outside it.
 
 ## Running it in development
 

@@ -348,6 +348,8 @@ def hospitals(request):
         pending_affiliations=Count('affiliations', filter=Q(affiliations__status=ApprovalStatus.PENDING)),
     ).order_by('name')
     queryset = _search(queryset, form.value('q'), ('name', 'registration_number', 'district'))
+    if district := form.value('district'):
+        queryset = queryset.filter(district__iexact=' '.join(district.split()))
     if status := form.value('status'):
         queryset = queryset.filter(status=status)
     if facility_type := form.value('facility_type'):

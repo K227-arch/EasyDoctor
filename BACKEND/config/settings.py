@@ -18,10 +18,6 @@ from django.core.exceptions import ImproperlyConfigured
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Shared templates and static assets (CSS, JavaScript, images) live in the
-# FRONTEND folder next to BACKEND.
-FRONTEND_DIR = BASE_DIR.parent / 'FRONTEND'
-
 # Load environment variables from backend/.env (real environment variables win).
 env = environ.Env(
     DJANGO_DEBUG=(bool, False),
@@ -96,7 +92,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [FRONTEND_DIR / 'templates'],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -164,8 +160,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-# Project-wide static files (the design system CSS, site JavaScript, images).
-STATICFILES_DIRS = [FRONTEND_DIR / 'static']
+# Project-wide static files for the Django pages (the design system CSS, site
+# JavaScript, images). The React app keeps its own copies in client/.
+STATICFILES_DIRS = [BASE_DIR / 'static']
 # Where `collectstatic` gathers all static files for deployment.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 

@@ -20,12 +20,14 @@ administrators verify professionals and keep the platform running.
 - Choose which home-care services they offer from a fixed catalogue.
 - Publish availability slots.
 - Accept, reject, complete or cancel appointment requests.
-- Add affiliations to hospitals and clinics.
+- Request affiliations with approved hospitals and clinics (each request starts
+  as Pending; an administrator approves or rejects it).
 
 **Administrators**
 - Verify professionals by checking them by hand on the
   [Uganda eHealth Professionals Portal](https://www.ehealthlicense.go.ug/).
-  Only verified professionals appear in search or can be booked.
+  Only professionals who are verified **and** have at least one approved
+  affiliation with an approved hospital appear in search or can be booked.
 - Approve or reject hospitals and affiliations.
 - Manage the service catalogue, user accounts and appointments from the
   administrator dashboard.
@@ -58,12 +60,11 @@ EasyDoctor/
 │   ├── discovery/          Patient-facing professional search
 │   ├── administration/     Administrator dashboard
 │   ├── api/                JSON API for the React frontend
+│   ├── templates/          HTML templates for the pages not yet migrated to React
+│   ├── static/             CSS, JavaScript, images for those templates and /admin/
 │   ├── requirements.txt
 │   ├── .env.example        Template for your local settings
 │   └── TESTING.md          How to run the tests
-├── FRONTEND/
-│   ├── templates/          HTML templates, one folder per app
-│   └── static/             CSS, JavaScript, images (easydoctor.css is shared with React)
 └── client/                 React + Vite frontend (see client/README.md)
 ```
 
@@ -237,7 +238,10 @@ These are the rules most likely to surprise you when you work on the code:
   a reason when they cancel.
 - **Appointments, verifications and notifications are never deleted.** They are
   cancelled or closed instead and kept as history.
-- **Hospital affiliations are shown on profiles but never count as verification.**
+- **Licence verification and hospital affiliation are separate requirements.**
+  New bookings need both (plus an active account, a complete profile and an
+  active service); neither one counts as the other. Appointments requested
+  before the affiliation requirement keep the earlier rules.
 
 ## Production settings
 

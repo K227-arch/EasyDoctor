@@ -14,7 +14,7 @@ const PAGE_URL = '/patient/professionals/';
  * The fields the old page's GET form sends, in page order. A checkbox is
  * only sent when ticked, as a browser does.
  */
-const QUERY_FIELDS = ['q', 'service', 'district', 'professional_title', 'practice_type', 'available', 'available_date'];
+const QUERY_FIELDS = ['q', 'service', 'district', 'professional_title', 'available', 'available_date'];
 
 function toQuery(values) {
   const params = new URLSearchParams();
@@ -65,7 +65,7 @@ function ProfessionalCard({ professional: p }) {
   // Each text is one string (one text node), as the template renders it,
   // so the browser lays the letters out exactly the same.
   const title = `${p.professional_title} · ${p.qualification}`;
-  const practice = `${p.practice_type}${p.affiliations.length ? ` · ${p.affiliations.join(', ')}` : ''}`;
+  const affiliations = p.affiliations.join(', ');
   const experience = `${p.years_of_experience} year${plural(p.years_of_experience)} experience`;
   return (
     <li>
@@ -81,7 +81,9 @@ function ProfessionalCard({ professional: p }) {
           <ul className="professional-facts">
             <li><i className="bi bi-briefcase" aria-hidden="true"></i><span>{experience}</span></li>
             <li><i className="bi bi-geo-alt" aria-hidden="true"></i><span title={p.district}>{p.district}</span></li>
-            <li><i className="bi bi-hospital" aria-hidden="true"></i><span title={practice}>{practice}</span></li>
+            {affiliations && (
+              <li><i className="bi bi-hospital" aria-hidden="true"></i><span title={affiliations}>{affiliations}</span></li>
+            )}
             {p.next_slot && (
               <li className="professional-next-slot"><i className="bi bi-calendar2-check" aria-hidden="true"></i><span>{`Next slot ${p.next_slot.date}, ${p.next_slot.start_time}`}</span></li>
             )}
@@ -236,7 +238,6 @@ function SearchForm({ data, onSearch, onClose }) {
             <FormField field={fields.service} value={values.service} onChange={onChange} />
             <FormField field={fields.district} value={values.district} onChange={onChange} />
             <FormField field={fields.professional_title} value={values.professional_title} onChange={onChange} />
-            <FormField field={fields.practice_type} value={values.practice_type} onChange={onChange} />
             <div className="ed-field" role="group" aria-labelledby="filterAvailabilityLabel">
               <span className="form-label" id="filterAvailabilityLabel">Availability</span>
               <div className="form-check filter-check">

@@ -1,0 +1,2 @@
+{# Status badge for a verification record. record #}
+<span class="ed-status {% if record.status == 'verified' %}ed-status-success{% elif record.status == 'pending' %}ed-status-warning{% elif record.status == 'under_review' %}ed-status-info{% elif record.status == 'rejected' %}ed-status-danger{% endif %}">{{ record.get_status_display }}</span>

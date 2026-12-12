@@ -1,0 +1,16 @@
+{# Admin-log entries (Django LogEntry) for one record. history: entries, newest first #}
+<section class="ed-card" aria-labelledby="history-heading">
+    <h2 class="card-title-ed" id="history-heading">Administrator activity</h2>
+    {% if history %}
+        <ul class="admin-history">
+            {% for entry in history %}
+                <li>
+                    <span class="admin-history-text">{{ entry.get_change_message|default:entry.get_action_flag_display }}</span>
+                    <span class="small text-muted-ed">{{ entry.user.get_full_name|default:entry.user.email }} &middot; <time datetime="{{ entry.action_time|date:'c' }}">{{ entry.action_time|date:"j M Y, H:i" }}</time></span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted-ed small mb-0">No administrator changes recorded.</p>
+    {% endif %}
+</section>

@@ -142,11 +142,23 @@ def _own_professional_appointment(acting_user, appointment):
 
 
 def accept_appointment(acting_user, appointment):
+    """
+    Appointments requested under the hospital-affiliation rule need the
+    professional to be eligible now (professionals.eligibility). Earlier
+    (grandfathered) appointments keep the earlier rule: current verification.
+    """
     _own_professional_appointment(acting_user, appointment)
+    from professionals.eligibility import PROFESSIONAL_MESSAGES, check_eligibility
     from verification.services import is_professional_verified
 
     if not is_professional_verified(appointment.professional):
         raise ValidationError('Your verification is not current, so you cannot accept appointments.')
+    if appointment.affiliation_required:
+        missing = check_eligibility(appointment.professional).missing
+        if missing:
+            raise ValidationError(
+                f'{PROFESSIONAL_MESSAGES[missing[0]]} You cannot accept this appointment until then.'
+            )
     return _change_status(appointment, AppointmentStatus.ACCEPTED,
                           allowed_from=(AppointmentStatus.PENDING,),
                           on_success=notify.appointment_accepted)
