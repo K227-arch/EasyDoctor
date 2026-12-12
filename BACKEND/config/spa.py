@@ -26,6 +26,9 @@ REACT_PAGES = [
     'patient/find-healthcare/',
     'patient/notifications/',
     'patient/professionals/',
+    'patient/professionals/<int:pk>/',
+    'patient/professionals/<int:pk>/request/',
+    'patient/payments/<uuid:reference>/',
 ]
 
 # Never handed to the React app, even by the catch-all.
@@ -42,7 +45,8 @@ def _index_html():
 
 @never_cache
 @require_safe
-def react_app(request, *, status=200):
+def react_app(request, *, status=200, **url_kwargs):
+    # url_kwargs: the page's own URL parts (e.g. pk); React reads them from the URL.
     html = _index_html()
     if html is None:
         return HttpResponse(

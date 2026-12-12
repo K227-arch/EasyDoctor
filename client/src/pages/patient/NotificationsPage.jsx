@@ -18,6 +18,8 @@ const TYPES = {
   cancelled_by_patient: { title: 'Cancelled by patient', icon: 'bi-x-circle', tone: 'danger' },
   cancelled_by_administrator: { title: 'Cancelled by EasyDoctor', icon: 'bi-x-circle', tone: 'danger' },
   appointment_reminder: { title: 'Upcoming visit', icon: 'bi-alarm', tone: 'warning' },
+  booking_fee_received: { title: 'Booking fee received', icon: 'bi-receipt', tone: 'success' },
+  payment_needs_attention: { title: 'Payment needs attention', icon: 'bi-exclamation-triangle', tone: 'danger' },
 };
 const FALLBACK_TYPE = { icon: 'bi-bell', tone: 'navy' };
 

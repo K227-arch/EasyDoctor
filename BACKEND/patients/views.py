@@ -203,10 +203,12 @@ PANEL_FILTERS = ('service', 'district', 'professional_title', 'practice_type',
                  'available', 'available_date')
 
 
-@never_cache
-@patient_required
-def professional_detail(request, pk):
-    """Only professionals patients may discover (verified, current licence) are shown."""
+def professional_profile(pk):
+    """
+    A professional patients may discover (verified, current licence), with
+    the times not started yet and whether booking payments are on (then each
+    offered service carries its booking_fee). Shared with the JSON API.
+    """
     professional = get_discoverable_professional(pk)
     if professional is None:
         raise Http404('Professional not found.')
@@ -216,12 +218,71 @@ def professional_detail(request, pk):
     if payments:
         for assignment in professional.discovery_services:
             assignment.service.booking_fee = booking_fee(assignment.service)
+    return professional, slots, payments
+
+
+@never_cache
+@patient_required
+def professional_detail(request, pk):
+    """Only professionals patients may discover (verified, current licence) are shown."""
+    professional, slots, payments = professional_profile(pk)
     return _render(request, 'patients/professional_detail.html', {
         'professional': professional,
         'slots': slots,
         'payments_enabled': payments,
         'booking_fee_percent': settings.BOOKING_FEE_PERCENT,
     }, active='professionals')
+
+
+def appointment_request_initial(request, profile):
+    """The booking form's starting values: the patient's own details, plus ?slot= and ?service=."""
+    initial = {
+        'address': profile.address,
+        'district': profile.district,
+        'contact_number': request.user.phone_number,
+    }
+    slot_id = request.GET.get('slot', '')
+    if slot_id.isdigit():
+        initial['slot'] = int(slot_id)
+    service_id = request.GET.get('service', '')
+    if service_id.isdigit():
+        initial['service'] = int(service_id)
+    return initial
+
+
+def submit_appointment_request(request, professional, form, payments):
+    """
+    Act on a valid booking form: start the booking fee payment (payments on)
+    or send the request straight away. Returns the URL to go to next, or None
+    when the services refused and their errors were added to the form.
+    Shared with the JSON API.
+    """
+    data = form.cleaned_data
+    details = {
+        'professional': professional,
+        'slot': data['slot'],
+        'service': data['service'],
+        'address': data['address'],
+        'district': data['district'],
+        'contact_number': data['contact_number'],
+        'notes': data['notes'],
+    }
+    try:
+        if payments:
+            payment = start_booking_payment(request.user, accepted_fee_terms=data['accept_fee'], **details)
+        else:
+            request_appointment(request.user, **details)
+    except ValidationError as error:
+        _add_errors(form, error)
+        return None
+    if payments:
+        return reverse('patients:booking-payment', kwargs={'reference': payment.reference})
+    messages.success(
+        request,
+        f'Your request has been sent to {professional.user.get_full_name()}. '
+        'You will be notified when they respond.',
+    )
+    return f"{reverse('patients:appointments')}?status={AppointmentStatus.PENDING}"
 
 
 @never_cache
@@ -237,59 +298,14 @@ def request_appointment_view(request, pk):
     payments = payments_enabled()
     if request.method == 'POST':
         form = AppointmentRequestForm(request.POST, professional=professional, payments=payments)
-        if form.is_valid() and payments:
-            data = form.cleaned_data
-            try:
-                payment = start_booking_payment(
-                    request.user,
-                    professional=professional,
-                    slot=data['slot'],
-                    service=data['service'],
-                    address=data['address'],
-                    district=data['district'],
-                    contact_number=data['contact_number'],
-                    notes=data['notes'],
-                    accepted_fee_terms=data['accept_fee'],
-                )
-            except ValidationError as error:
-                _add_errors(form, error)
-            else:
-                return redirect('patients:booking-payment', reference=payment.reference)
-        elif form.is_valid():
-            data = form.cleaned_data
-            try:
-                request_appointment(
-                    request.user,
-                    professional=professional,
-                    slot=data['slot'],
-                    service=data['service'],
-                    address=data['address'],
-                    district=data['district'],
-                    contact_number=data['contact_number'],
-                    notes=data['notes'],
-                )
-            except ValidationError as error:
-                _add_errors(form, error)
-            else:
-                messages.success(
-                    request,
-                    f'Your request has been sent to {professional.user.get_full_name()}. '
-                    'You will be notified when they respond.',
-                )
-                return redirect(f"{reverse('patients:appointments')}?status={AppointmentStatus.PENDING}")
+        if form.is_valid():
+            next_url = submit_appointment_request(request, professional, form, payments)
+            if next_url:
+                return redirect(next_url)
     else:
-        initial = {
-            'address': profile.address,
-            'district': profile.district,
-            'contact_number': request.user.phone_number,
-        }
-        slot_id = request.GET.get('slot', '')
-        if slot_id.isdigit():
-            initial['slot'] = int(slot_id)
-        service_id = request.GET.get('service', '')
-        if service_id.isdigit():
-            initial['service'] = int(service_id)
-        form = AppointmentRequestForm(initial=initial, professional=professional, payments=payments)
+        form = AppointmentRequestForm(
+            initial=appointment_request_initial(request, profile), professional=professional, payments=payments,
+        )
 
     return _render(request, 'patients/request_appointment.html', {
         'professional': professional,
@@ -299,7 +315,7 @@ def request_appointment_view(request, pk):
     }, active='professionals')
 
 
-def _payment_state(payment):
+def payment_state(payment):
     """What the waiting page shows for a payment, in words for patients, and where to go next."""
     name = payment.professional.user.get_full_name()
     amount = f'UGX {payment.amount:,}'
@@ -350,7 +366,7 @@ def booking_payment(request, reference):
     except BookingPayment.DoesNotExist:
         raise Http404('Payment not found.')
     payment = refresh_payment(payment)
-    state = _payment_state(payment)
+    state = payment_state(payment)
     if state['state'] == 'paid':
         messages.success(request, state['message'])
         return redirect(state['next_url'])
@@ -371,7 +387,7 @@ def booking_payment_status(request, reference):
         payment = get_patient_payment(request.user, reference)
     except BookingPayment.DoesNotExist:
         raise Http404('Payment not found.')
-    state = _payment_state(refresh_payment(payment))
+    state = payment_state(refresh_payment(payment))
     # The page follows next_url; the message is shown on the page it lands on.
     if state['state'] == 'paid':
         messages.success(request, state['message'])
