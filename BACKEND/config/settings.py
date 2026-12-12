@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     'notifications',
     'administration',
     'translation',
+    'chatbot',
 ]
 
 # Custom user model (email login + roles). Must be set before the first migration.

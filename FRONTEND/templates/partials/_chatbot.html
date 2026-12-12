@@ -1,0 +1,47 @@
+{% load static %}
+{# ------------------------------------------------------------------ #}
+{# EasyDoctor floating chat widget                                     #}
+{# Included in base.html — visible on every page (public + dashboard) #}
+{# ------------------------------------------------------------------ #}
+
+{# FAB (floating action button) #}
+<button id="ed-chat-fab" class="ed-chat-fab" aria-label="Open EasyDoctor Assistant" title="EasyDoctor Assistant">
+    <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+</button>
+
+{# Chat panel #}
+<div id="ed-chat-panel" class="ed-chat-panel" role="dialog" aria-modal="true" aria-label="EasyDoctor Assistant" hidden>
+    <div class="ed-chat-header">
+        <div class="ed-chat-header-title">
+            <i class="bi bi-stars" aria-hidden="true"></i>
+            <span>EasyDoctor Assistant</span>
+        </div>
+        <div class="ed-chat-header-actions">
+            <span class="ed-chat-badge" title="Model runs on this server — no data leaves">Offline AI</span>
+            <button id="ed-chat-voice-toggle" class="ed-chat-icon-btn" aria-label="Toggle voice output" title="Toggle voice output" aria-pressed="false">
+                <i class="bi bi-volume-up" aria-hidden="true"></i>
+            </button>
+            <button id="ed-chat-close" class="ed-chat-icon-btn" aria-label="Close assistant">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="ed-chat-messages" class="ed-chat-messages" role="log" aria-live="polite" aria-label="Conversation">
+        <div class="ed-msg ed-msg--bot">
+            <div class="ed-msg-bubble">Hello! I'm your EasyDoctor Assistant. Ask me anything about navigating the app or general health questions.</div>
+        </div>
+    </div>
+
+    <div class="ed-chat-footer">
+        <input id="ed-chat-input" class="ed-chat-input" type="text"
+               placeholder="Ask a question…" autocomplete="off"
+               aria-label="Your message" maxlength="500">
+        <button id="ed-chat-mic" class="ed-chat-icon-btn" aria-label="Start voice input" title="Voice input" aria-pressed="false">
+            <i class="bi bi-mic" aria-hidden="true"></i>
+        </button>
+        <button id="ed-chat-send" class="ed-chat-send-btn" aria-label="Send message">
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+        </button>
+    </div>
+</div>
