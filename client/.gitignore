@@ -1,0 +1,17 @@
+# Installed packages (recreate with: npm install)
+node_modules/
+
+# Production build (recreate with: npm run build)
+dist/
+
+# Vite's cache
+.vite/
+
+# Local environment files (may hold secrets); keep an .env.example if one is ever needed
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+*.log

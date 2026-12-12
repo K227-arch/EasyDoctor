@@ -66,18 +66,23 @@ def _render(request, template, active_nav, context=None):
         'active_nav': active_nav,
         'sections': allowed_sections(request.user),
         'can': allowed_actions(request.user),
-        'badges': {
-            'verification': ProfessionalVerification.objects.open().count(),
-            'hospitals': (Hospital.objects.filter(status=ApprovalStatus.PENDING).count()
-                          + HospitalAffiliation.objects.filter(status=ApprovalStatus.PENDING).count()),
-            'appointments': Appointment.objects.filter(status=AppointmentStatus.PENDING).count(),
-            'payments': BookingPayment.objects.filter(
-                status=PaymentStatus.COMPLETED, appointment__isnull=True,
-            ).count(),
-        },
+        'badges': pending_badges(),
         'portal_url': OFFICIAL_PORTAL_URL,
     })
     return render(request, template, context)
+
+
+def pending_badges():
+    """Pending work counts for the sidebar badges (also used by the JSON API)."""
+    return {
+        'verification': ProfessionalVerification.objects.open().count(),
+        'hospitals': (Hospital.objects.filter(status=ApprovalStatus.PENDING).count()
+                      + HospitalAffiliation.objects.filter(status=ApprovalStatus.PENDING).count()),
+        'appointments': Appointment.objects.filter(status=AppointmentStatus.PENDING).count(),
+        'payments': BookingPayment.objects.filter(
+            status=PaymentStatus.COMPLETED, appointment__isnull=True,
+        ).count(),
+    }
 
 
 def _paginate(request, queryset):

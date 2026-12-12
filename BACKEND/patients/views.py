@@ -152,11 +152,14 @@ def find_healthcare(request):
 # -- Find professionals ----------------------------------------------------------
 
 
-@never_cache
-@patient_required
-def professional_search(request):
+def professional_search_results(query):
+    """
+    Run the patient professional search for a query string (request.GET).
+    Shared by the page below and the JSON API (api.patient_views), so both
+    apply exactly the same form, filters, name search and page size.
+    """
     # Every filter is optional, so an empty query string is valid and lists everyone eligible.
-    form = PatientProfessionalSearchForm(request.GET)
+    form = PatientProfessionalSearchForm(query)
     page = None
     if form.is_valid():
         filters = form.search_filters()
@@ -168,14 +171,21 @@ def professional_search(request):
     # Presentation only: how many filters in the collapsible panel are set
     # (for the badge on the Filters button), and whether one of them has an
     # error, in which case the panel starts open so the error can be seen.
-    panel_filters = [name for name in PANEL_FILTERS if request.GET.get(name, '').strip()]
-    return _render(request, 'patients/professional_search.html', {
+    panel_filters = [name for name in PANEL_FILTERS if query.get(name, '').strip()]
+    return {
         'form': form,
         'page': page,
-        'filters_applied': any(v for k, v in request.GET.items() if k != 'page'),
+        'filters_applied': any(v for k, v in query.items() if k != 'page'),
         'active_filter_count': len(panel_filters),
         'filters_open': any(form.errors.get(name) for name in PANEL_FILTERS),
-    }, active='professionals')
+    }
+
+
+@never_cache
+@patient_required
+def professional_search(request):
+    return _render(request, 'patients/professional_search.html',
+                   professional_search_results(request.GET), active='professionals')
 
 
 # Search filters shown in the collapsible panel (the name search sits outside it).
