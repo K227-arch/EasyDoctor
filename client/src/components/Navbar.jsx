@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { hideCollapse, useCollapse } from '../hooks/bootstrap.js';
+import { useT } from '../i18n/TranslationContext.jsx';
 import AppLink from './AppLink.jsx';
 import LogoutForm from './LogoutForm.jsx';
 
@@ -39,6 +40,7 @@ function useActiveSection(enabled) {
  */
 export default function Navbar() {
   const { authenticated, user } = useAuth();
+  const { t } = useT();
   const { pathname } = useLocation();
   const activeSection = useActiveSection(pathname === '/');
   const [scrolled, setScrolled] = useState(false);
@@ -75,23 +77,23 @@ export default function Navbar() {
               {SECTIONS.map(({ id, label }) => (
                 <li className="nav-item" key={id}>
                   <a className={`nav-link${activeSection === id ? ' active' : ''}`} href={`/#${id}`} data-section={id}
-                     aria-current={activeSection === id ? 'location' : undefined}>{label}</a>
+                     aria-current={activeSection === id ? 'location' : undefined}>{t(label)}</a>
                 </li>
               ))}
             </ul>
             <div className="navbar-actions">
               {authenticated ? (
                 <>
-                  {user.is_staff && <a className="nav-link" href="/admin/">Admin</a>}
+                  {user.is_staff && <a className="nav-link" href="/admin/">{t('Admin')}</a>}
                   <LogoutForm className="logout-form">
-                    <button type="submit" className="nav-link">Log out</button>
+                    <button type="submit" className="nav-link">{t('Log out')}</button>
                   </LogoutForm>
-                  <a className="btn btn-ed-primary" href="/accounts/dashboard/">My dashboard</a>
+                  <a className="btn btn-ed-primary" href="/accounts/dashboard/">{t('My dashboard')}</a>
                 </>
               ) : (
                 <>
-                  <AppLink className="nav-link" href="/accounts/login/">Login</AppLink>
-                  <a className="btn btn-ed-primary" href="/accounts/register/">Get Started</a>
+                  <AppLink className="nav-link" href="/accounts/login/">{t('Login')}</AppLink>
+                  <a className="btn btn-ed-primary" href="/accounts/register/">{t('Get Started')}</a>
                 </>
               )}
             </div>
