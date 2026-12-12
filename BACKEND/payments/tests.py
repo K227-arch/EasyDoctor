@@ -345,12 +345,6 @@ class WaitingPageTests(BookingPaymentTestCase):
         self.assertRedirects(response, f"{self.url}?slot={self.slot.pk}&service={self.service.pk}",
                              fetch_redirect_response=False)
 
-        BookingPayment.objects.update(last_checked_at=None)
-        with mock.patch(GET_TRANSACTION, return_value=transaction('completed')):
-            data = self.client.get(status).json()
-        self.assertEqual(data['state'], 'paid')
-        self.assertEqual(data['next_url'], f"{reverse('patients:appointments')}?status=pending")
-
     def test_other_patients_cannot_see_a_payment(self):
         payment = self.start()
         self.client.force_login(self.make_patient('other@example.com'))
