@@ -35,9 +35,10 @@ function useActiveSection(enabled) {
  * The public site header, as partials/_navbar.html, with the main.js
  * behaviours it needs: a shadow once the page scrolls (initHeaderShadow),
  * closing the mobile menu after a link is chosen (initMobileNavClose) and
- * the home page's section highlighting.
+ * the home page's section highlighting. `floating`: a rounded translucent bar
+ * over the top of the home page's photo hero.
  */
-export default function Navbar() {
+export default function Navbar({ floating = false }) {
   const { authenticated, user } = useAuth();
   const { pathname } = useLocation();
   const activeSection = useActiveSection(pathname === '/');
@@ -57,7 +58,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className={`site-header sticky-top${scrolled ? ' is-scrolled' : ''}`}>
+    <header className={`site-header sticky-top${floating ? ' site-header--floating' : ''}${scrolled ? ' is-scrolled' : ''}`}>
       <nav className="navbar navbar-expand-lg" aria-label="Main navigation">
         <div className="container">
           <a className="navbar-brand brand" href="/">

@@ -22,6 +22,7 @@ SEARCH_URL = '/api/patient/professionals/'
 DASHBOARD_URL = '/api/patient/dashboard/'
 CATEGORIES_URL = '/api/service-categories/'
 NOTIFICATIONS_URL = '/api/patient/notifications/'
+APPOINTMENTS_URL = '/api/patient/appointments/'
 
 
 class CsrfClientMixin:
@@ -346,6 +347,47 @@ class NotificationsApiTests(PatientDashboardTestCase):
         self.assertEqual(client.get(NOTIFICATIONS_URL).json()['unread_count'], 0)
 
 
+class AppointmentsApiTests(PatientDashboardTestCase):
+    def test_access(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(APPOINTMENTS_URL).status_code, 401)
+        self.client.force_login(self.make_professional('Akello').user)
+        self.assertEqual(self.client.get(APPOINTMENTS_URL).status_code, 403)
+
+    def test_same_list_and_filter_as_the_old_page_with_lifecycle_details(self):
+        pro = self.make_professional('Akello', slots=3)
+        slots = list(pro.availability_slots.order_by('date'))
+        pending = self.book(pro, slot=slots[0])
+        accepted_then_cancelled = self.book(pro, slot=slots[1])
+        accept_appointment(pro.user, accepted_then_cancelled)
+        self.client.post(reverse('patients:cancel-appointment', args=[accepted_then_cancelled.pk]), {'reason': 'Travelling'})
+        cancelled_while_pending = self.book(pro, slot=slots[2])
+        self.client.post(reverse('patients:cancel-appointment', args=[cancelled_while_pending.pk]))
+        self.book(self.make_professional('Opio'), patient=self.make_patient('other@example.com'))
+
+        data = self.client.get(APPOINTMENTS_URL).json()
+        old = self.client.get(reverse('patients:appointments')).context['appointments']
+        self.assertEqual([a['id'] for a in data['appointments']], [a.pk for a in old])
+        by_id = {a['id']: a for a in data['appointments']}
+        self.assertEqual(by_id[pending.pk]['status'], 'pending')
+        self.assertTrue(by_id[pending.pk]['is_active'])
+        self.assertTrue(by_id[accepted_then_cancelled.pk]['was_accepted'])
+        self.assertEqual(by_id[accepted_then_cancelled.pk]['cancelled_by'], 'patient')
+        self.assertEqual(by_id[accepted_then_cancelled.pk]['cancellation_reason'], 'Travelling')
+        self.assertFalse(by_id[cancelled_while_pending.pk]['was_accepted'])
+        self.assertEqual(by_id[pending.pk]['start_time'], '09:00')
+        self.assertIn('09:00–11:00', by_id[pending.pk]['when'])
+
+        filtered = self.client.get(APPOINTMENTS_URL, {'status': 'pending'}).json()
+        self.assertEqual(filtered['status'], 'pending')
+        self.assertEqual([a['id'] for a in filtered['appointments']], [pending.pk])
+        self.assertEqual(self.client.get(APPOINTMENTS_URL, {'status': 'nonsense'}).json()['status'], '')
+
+    def test_patient_without_profile(self):
+        self.client.force_login(self.make_patient('new@example.com', with_profile=False))
+        self.assertTrue(self.client.get(APPOINTMENTS_URL).json()['needs_profile'])
+
+
 class ReactServingTests(PatientDashboardTestCase):
     """With REACT_FRONTEND on, React answers the migrated pages but never /admin/, /api/ or /static/."""
 
@@ -372,11 +414,11 @@ class ReactServingTests(PatientDashboardTestCase):
                 override_settings(REACT_FRONTEND=True, REACT_BUILD_DIR=Path(tmp), ROOT_URLCONF='config.urls'):
             self._enable(tmp)
             for url in ('/', '/accounts/login/', '/patient/dashboard/', '/patient/find-healthcare/',
-                        '/patient/notifications/', '/patient/professionals/'):
+                        '/patient/notifications/', '/patient/professionals/', '/patient/appointments/'):
                 response = self.client.get(url)
                 self.assertContains(response, 'REACT', status_code=200)
             # Not migrated yet: still the Django page.
-            self.assertTemplateUsed(self.client.get(reverse('patients:appointments')), 'patients/appointments.html')
+            self.assertTemplateUsed(self.client.get(reverse('patients:profile')), 'patients/profile.html')
             # Unknown paths go to React's not-found page with status 404.
             self.assertContains(self.client.get('/no-such-page/'), 'REACT', status_code=404)
             # Reserved paths are never swallowed by the catch-all.

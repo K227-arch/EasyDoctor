@@ -6,13 +6,17 @@ rules (who can be found, filters, name search, page size) are not repeated.
 """
 
 from django.core.paginator import Paginator
-from django.utils import dateformat
+from django.db.models import Exists, OuterRef
+from django.utils import dateformat, timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from appointments.models import AppointmentStatus
+from appointments.services import patient_appointments
+from notifications.models import Notification, NotificationType
 from notifications.services import unread_count, user_notifications
 from patients.models import PatientProfile
 from patients.views import NOTIFICATIONS_PER_PAGE, dashboard_overview, professional_search_results
@@ -173,4 +177,64 @@ class NotificationsView(APIView):
                 'next_page_number': page.next_page_number() if page.has_next() else None,
                 'results': [notification_item(n) for n in page.object_list],
             },
+        })
+
+
+def appointment_item(appointment):
+    """One appointment on My Appointments, with what its lifecycle progress needs."""
+    professional = appointment.professional
+    return {
+        'id': appointment.pk,
+        'status': appointment.status,
+        'status_label': appointment.get_status_display(),
+        'is_active': appointment.is_active,
+        'service': appointment.service.name,
+        'professional': professional.user.get_full_name(),
+        'professional_title': professional.get_professional_title_display(),
+        'date': appointment.date.isoformat(),
+        'day': dateformat.format(appointment.date, 'd'),
+        'month': dateformat.format(appointment.date, 'M'),
+        # As the old card: date:"l j F Y" and time:"H:i".
+        'when': f"{dateformat.format(appointment.date, 'l j F Y')}, "
+                f"{dateformat.time_format(appointment.start_time, 'H:i')}–"
+                f"{dateformat.time_format(appointment.end_time, 'H:i')}",
+        'start_time': dateformat.time_format(appointment.start_time, 'H:i'),
+        'location': ', '.join(part for part in (appointment.address, appointment.district) if part),
+        'visit_on': dateformat.format(appointment.date, 'j M'),
+        'requested_on': dateformat.format(timezone.localtime(appointment.created_at), 'j M'),
+        # A cancelled visit was accepted first if the patient was told so
+        # (notifications are kept as history; appointments keep no status log).
+        'was_accepted': appointment.was_accepted,
+        'cancelled_by': appointment.get_cancelled_by_display().lower() if appointment.cancelled_by else '',
+        'cancelled_on': dateformat.format(timezone.localtime(appointment.cancelled_at), 'j M Y') if appointment.cancelled_at else '',
+        'cancellation_reason': appointment.cancellation_reason,
+    }
+
+
+@method_decorator(never_cache, name='dispatch')
+class AppointmentsView(APIView):
+    """
+    GET with the same query string as /patient/appointments/ (status, an
+    unknown one shows all): the patient's own appointments, newest first.
+    Cancelling stays with the page's existing POST endpoint.
+    """
+
+    permission_classes = [PatientOnly]
+
+    def get(self, request):
+        if not PatientProfile.objects.filter(user=request.user).exists():
+            return Response({'needs_profile': True, 'status': '', 'appointments': []})
+        status = request.GET.get('status', '')
+        if status not in AppointmentStatus.values:
+            status = ''
+        accepted = Notification.objects.filter(
+            appointment=OuterRef('pk'), notification_type=NotificationType.APPOINTMENT_ACCEPTED,
+        )
+        listed = (patient_appointments(request.user, status=status or None)
+                  .annotate(was_accepted=Exists(accepted))
+                  .order_by('-date', '-start_time'))
+        return Response({
+            'needs_profile': False,
+            'status': status,
+            'appointments': [appointment_item(a) for a in listed],
         })
