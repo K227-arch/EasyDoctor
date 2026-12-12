@@ -1,4 +1,5 @@
 {% load static %}
+{% load translate_tags %}
 {% url 'home' as home_url %}
 <header class="site-header sticky-top">
     <nav class="navbar navbar-expand-lg" aria-label="Main navigation">
@@ -15,10 +16,10 @@
 
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav mx-lg-auto gap-lg-1">
-                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#top" data-section="top">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#about" data-section="about">About</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#services" data-section="services">Services</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#how-it-works" data-section="how-it-works">How It Works</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#top" data-section="top">{% translate_ui "Home" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#about" data-section="about">{% translate_ui "About" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#services" data-section="services">{% translate_ui "Services" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#how-it-works" data-section="how-it-works">{% translate_ui "How It Works" %}</a></li>
                 </ul>
                 <div class="navbar-actions">
                     {% if user.is_authenticated %}
@@ -28,12 +29,14 @@
                         {# Logging out is a POST with a CSRF token, never a plain link. #}
                         <form class="logout-form" method="post" action="{% url 'accounts:logout' %}">
                             {% csrf_token %}
-                            <button type="submit" class="nav-link">Log out</button>
+                            <button type="submit" class="nav-link">{% translate_ui "Log out" %}</button>
                         </form>
-                        <a class="btn btn-ed-primary" href="{% url 'accounts:dashboard' %}">My dashboard</a>
+                        <a class="btn btn-ed-primary" href="{% url 'accounts:dashboard' %}">{% translate_ui "My dashboard" %}</a>
                     {% else %}
-                        {% include "partials/_link.html" with url=frontend_links.login label="Login" feature="Signing in" classes="nav-link" %}
-                        {% include "partials/_link.html" with url=frontend_links.register label="Get Started" feature="Creating an account" classes="btn btn-ed-primary" %}
+                        {% translate_ui "Login" as login_label %}
+                        {% translate_ui "Get Started" as get_started_label %}
+                        {% include "partials/_link.html" with url=frontend_links.login label=login_label feature="Signing in" classes="nav-link" %}
+                        {% include "partials/_link.html" with url=frontend_links.register label=get_started_label feature="Creating an account" classes="btn btn-ed-primary" %}
                     {% endif %}
                 </div>
             </div>

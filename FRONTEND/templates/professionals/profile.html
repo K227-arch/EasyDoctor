@@ -55,6 +55,13 @@
                 </div>
             </fieldset>
 
+            <fieldset class="form-section">
+                <legend class="form-section-title">Language preference</legend>
+                <div class="row g-3">
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=contact_form.preferred_language %}</div>
+                </div>
+            </fieldset>
+
             <button type="submit" class="btn btn-ed-primary">Save changes</button>
         </form>
     </div>

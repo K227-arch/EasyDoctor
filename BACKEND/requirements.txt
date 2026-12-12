@@ -2,3 +2,6 @@ Django==6.1.4
 django-environ==0.14.0
 psycopg[binary]==3.3.10
 Pillow==13.0.0
+transformers>=4.40.0
+torch>=2.2.0
+sentencepiece>=0.2.0

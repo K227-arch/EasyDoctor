@@ -30,7 +30,7 @@ class ProfessionalContactForm(StyledFormMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ('phone_number',)
+        fields = ('phone_number', 'preferred_language')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -41,6 +41,8 @@ class ProfessionalContactForm(StyledFormMixin, forms.ModelForm):
             'EasyDoctor uses it to contact you.'
         )
         field.widget.input_type = 'tel'
+        self.fields['preferred_language'].label = 'Language preference'
+        self.fields['preferred_language'].help_text = 'Dashboard text will be shown in this language where translations are available.'
 
     def clean_phone_number(self):
         return normalize_phone_number(self.cleaned_data['phone_number'])
