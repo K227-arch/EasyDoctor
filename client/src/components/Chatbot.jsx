@@ -103,7 +103,7 @@ export default function Chatbot() {
     setIsBusy(true);
 
     try {
-      const data = await api('/chatbot/chat/', { method: 'POST', body: { message: text } });
+      const data = await api('/api/chat/', { method: 'POST', body: { message: text } });
       const botText = data.answer || '';
       setMessages((prev) => [...prev, { role: 'bot', text: botText }]);
       speak(botText);

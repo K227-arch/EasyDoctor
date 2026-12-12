@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, catalogue_views, patient_views, translation_views
+from . import auth_views, catalogue_views, chatbot_views, patient_views, translation_views
 
 app_name = 'api'
 
@@ -16,4 +16,5 @@ urlpatterns = [
          name='patient-professionals'),
     path('translate/', translation_views.TranslateView.as_view(), name='translate'),
     path('accounts/set-language/', translation_views.SetLanguageView.as_view(), name='set-language'),
+    path('chat/', chatbot_views.ChatView.as_view(), name='chat'),
 ]
