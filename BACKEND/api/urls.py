@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, booking_views, catalogue_views, patient_views
+from . import auth_views, booking_views, catalogue_views, chat_views, patient_views
 
 app_name = 'api'
 
@@ -19,4 +19,6 @@ urlpatterns = [
          name='patient-request-appointment'),
     path('patient/payments/<uuid:reference>/', booking_views.BookingPaymentView.as_view(),
          name='patient-booking-payment'),
+    path('appointments/<int:pk>/chat/', chat_views.ChatView.as_view(), name='appointment-chat'),
+    path('messages/<int:pk>/', chat_views.MessageView.as_view(), name='message'),
 ]

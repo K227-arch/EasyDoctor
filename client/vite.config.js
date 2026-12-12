@@ -46,6 +46,8 @@ export default defineConfig(({ command }) => ({
       '/api': toDjango,
       '/static': toDjango,
       '/media': toDjango,
+      // Chat photos, served by Django only to the two people in the chat.
+      '/messaging': toDjango,
       '/admin': toDjango,
       '/accounts': pagesToDjango,
       '/patient': pagesToDjango,

@@ -19,6 +19,8 @@ class NotificationType(models.TextChoices):
     # Booking payments (payments app)
     BOOKING_FEE_RECEIVED = 'booking_fee_received', 'Booking fee received'
     PAYMENT_NEEDS_ATTENTION = 'payment_needs_attention', 'Paid booking needs attention'
+    # Chat (messaging app)
+    NEW_MESSAGE = 'new_message', 'New message'
 
 
 class NotificationQuerySet(models.QuerySet):

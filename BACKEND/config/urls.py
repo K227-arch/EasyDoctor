@@ -32,6 +32,7 @@ urlpatterns = [
     path('professional/', include('professionals.urls')),
     path('administration/', include('administration.urls')),
     path('payments/', include('payments.urls')),
+    path('messaging/', include('messaging.urls')),
     # Read-only JSON search for patients (no frontend pages yet).
     path('api/discovery/', include('discovery.urls')),
     path('chatbot/', include('chatbot.urls', namespace='chatbot')),

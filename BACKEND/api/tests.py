@@ -374,7 +374,8 @@ class ReactServingTests(PatientDashboardTestCase):
             for url in ('/', '/accounts/login/', '/patient/dashboard/', '/patient/find-healthcare/',
                         '/patient/notifications/', '/patient/professionals/',
                         '/patient/professionals/1/', '/patient/professionals/1/request/',
-                        '/patient/payments/756ac553-1234-4abc-8def-0123456789ab/'):
+                        '/patient/payments/756ac553-1234-4abc-8def-0123456789ab/',
+                        '/patient/appointments/1/chat/'):
                 response = self.client.get(url)
                 self.assertContains(response, 'REACT', status_code=200)
             # Not migrated yet: still the Django page.

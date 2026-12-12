@@ -40,6 +40,24 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   return data;
 }
 
+/* A multipart POST (e.g. a message with a photo); answers like api(). */
+export async function apiForm(path, formData) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    credentials: 'same-origin',
+    body: formData,
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) throw new ApiError(response.status, data);
+  return data;
+}
+
 /* Where Django's login_required would send a visitor who is not signed in. */
 export function loginUrl(next) {
   return `/accounts/login/?next=${encodeURIComponent(next)}`;

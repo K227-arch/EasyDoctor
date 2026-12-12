@@ -18,6 +18,8 @@ export const REACT_PAGES = [
   '/patient/professionals/:int/',
   '/patient/professionals/:int/request/',
   '/patient/payments/:uuid/',
+  '/patient/appointments/:int/chat/',
+  '/professional/appointments/:int/chat/',
 ];
 
 const PARTS = {

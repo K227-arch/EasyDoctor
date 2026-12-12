@@ -1,6 +1,7 @@
 {% comment %}
 One appointment.  appointment: the appointment; actions: show the cancel button (optional)
 {% endcomment %}
+{% load messaging %}
 <article class="appointment-card">
     <div class="appointment-date" aria-hidden="true">
         <span class="appointment-day">{{ appointment.date|date:"d" }}</span>
@@ -19,6 +20,7 @@ One appointment.  appointment: the appointment; actions: show the cancel button 
                 <li><i class="bi bi-receipt" aria-hidden="true"></i>Booking fee paid: UGX {{ appointment.booking_payment.amount|floatformat:"0g" }} on {{ appointment.booking_payment.paid_at|date:"j M Y" }} (non-refundable), reference {{ appointment.booking_payment.display_reference }}</li>
             {% endif %}
         </ul>
+        {% chat_link appointment request.user %}
         {% if appointment.status == 'cancelled' %}
             <p class="appointment-note">
                 Cancelled by {{ appointment.get_cancelled_by_display|lower }}{% if appointment.cancelled_at %} on {{ appointment.cancelled_at|date:"j M Y" }}{% endif %}.

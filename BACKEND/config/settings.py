@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     'appointments',
     'notifications',
     'payments',
+    'messaging',
     'administration',
     'api',
     'translation',
@@ -205,6 +206,10 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Private uploads (chat photos): never served from MEDIA_URL, only through
+# views that check who is asking (messaging.views.message_photo).
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
 
 
 # Security

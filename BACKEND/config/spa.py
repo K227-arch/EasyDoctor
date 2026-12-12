@@ -29,6 +29,8 @@ REACT_PAGES = [
     'patient/professionals/<int:pk>/',
     'patient/professionals/<int:pk>/request/',
     'patient/payments/<uuid:reference>/',
+    'patient/appointments/<int:pk>/chat/',
+    'professional/appointments/<int:pk>/chat/',
 ]
 
 # Never handed to the React app, even by the catch-all.
