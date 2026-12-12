@@ -240,3 +240,18 @@ class StyledPasswordChangeForm(StyledFormMixin, PasswordChangeForm):
         super().__init__(*args, **kwargs)
         self.fields['new_password2'].label = 'Confirm new password'
         self.fields['new_password2'].help_text = ''
+
+
+class LanguagePreferenceForm(StyledFormMixin, forms.ModelForm):
+    """Standalone form for changing preferred_language only."""
+
+    class Meta:
+        model = User
+        fields = ('preferred_language',)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['preferred_language'].label = 'Language preference'
+        self.fields['preferred_language'].help_text = (
+            'Dashboard text will be shown in this language where translations are available.'
+        )

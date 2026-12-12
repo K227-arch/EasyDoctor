@@ -25,15 +25,13 @@ class PatientAccountForm(StyledFormMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ('first_name', 'last_name', 'phone_number', 'preferred_language')
+        fields = ('first_name', 'last_name', 'phone_number')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['phone_number'].required = True
         self.fields['phone_number'].help_text = 'For example 0712 345 678 or +256712345678.'
         self.fields['phone_number'].widget.input_type = 'tel'
-        self.fields['preferred_language'].label = 'Language preference'
-        self.fields['preferred_language'].help_text = 'Dashboard text will be shown in this language where translations are available.'
 
     def clean_phone_number(self):
         return normalize_phone_number(self.cleaned_data['phone_number'])

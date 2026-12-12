@@ -38,6 +38,8 @@ from notifications.models import Notification
 from notifications.services import mark_all_as_read, mark_as_read, unread_count, user_notifications
 from services.models import HomeCareService, ServiceCategory
 
+from accounts.forms import LanguagePreferenceForm
+
 from .forms import (
     AppointmentRequestForm,
     CancelAppointmentForm,
@@ -364,6 +366,7 @@ def profile(request):
     return _render(request, 'patients/profile.html', {
         'account_form': account_form,
         'profile_form': profile_form,
+        'language_form': LanguagePreferenceForm(instance=request.user),
     }, active='profile')
 
 
