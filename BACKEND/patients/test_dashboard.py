@@ -179,7 +179,7 @@ class DashboardOverviewTests(PatientDashboardTestCase):
         unread_mine = Notification.objects.filter(recipient=self.patient, is_read=False).count()
 
         response = self.client.get(reverse('patients:dashboard'))
-        self.assertEqual(response.context['stats'], {'upcoming': 1, 'pending': 1})
+        self.assertEqual(response.context['stats'], {'upcoming': 1, 'pending': 1, 'completed': 0})
         self.assertEqual(response.context['unread_notifications'], unread_mine)
         self.assertEqual(
             [a.pk for a in response.context['next_visits']], [pending.pk, accepted.pk],
@@ -188,7 +188,7 @@ class DashboardOverviewTests(PatientDashboardTestCase):
 
     def test_new_patient_sees_zeros_and_no_visits(self):
         response = self.client.get(reverse('patients:dashboard'))
-        self.assertEqual(response.context['stats'], {'upcoming': 0, 'pending': 0})
+        self.assertEqual(response.context['stats'], {'upcoming': 0, 'pending': 0, 'completed': 0})
         self.assertEqual(response.context['unread_notifications'], 0)
         self.assertContains(response, 'You have no upcoming visits.')
 

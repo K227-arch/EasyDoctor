@@ -1,0 +1,41 @@
+import { Route, Routes } from 'react-router-dom';
+import { ROLES } from './auth/AuthContext.jsx';
+import ProtectedRoute from './auth/ProtectedRoute.jsx';
+import HomePage from './pages/HomePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import FindHealthcarePage from './pages/patient/FindHealthcarePage.jsx';
+import NotificationsPage from './pages/patient/NotificationsPage.jsx';
+import PatientDashboardPage from './pages/patient/PatientDashboardPage.jsx';
+import ProfessionalSearchPage from './pages/patient/ProfessionalSearchPage.jsx';
+
+/*
+ * The pages React renders, at the same URLs as the Django pages they
+ * replace. Add a page here and to src/routes.js (and REACT_PAGES in
+ * BACKEND/config/spa.py) once it is migrated.
+ */
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/accounts/login/" element={<LoginPage />} />
+      <Route
+        path="/patient/dashboard/"
+        element={<ProtectedRoute role={ROLES.PATIENT}><PatientDashboardPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/patient/find-healthcare/"
+        element={<ProtectedRoute role={ROLES.PATIENT}><FindHealthcarePage /></ProtectedRoute>}
+      />
+      <Route
+        path="/patient/notifications/"
+        element={<ProtectedRoute role={ROLES.PATIENT}><NotificationsPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/patient/professionals/"
+        element={<ProtectedRoute role={ROLES.PATIENT}><ProfessionalSearchPage /></ProtectedRoute>}
+      />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}

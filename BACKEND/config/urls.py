@@ -33,7 +33,19 @@ urlpatterns = [
     path('administration/', include('administration.urls')),
     # Read-only JSON search for patients (no frontend pages yet).
     path('api/discovery/', include('discovery.urls')),
+    # JSON API for the React frontend (client/), session login + CSRF.
+    path('api/', include('api.urls')),
+    # Chatbot endpoint.
+    path('chatbot/', include('chatbot.urls')),
 ]
 
 # Serve uploaded media from the dev server only (does nothing when DEBUG is off).
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# The built React app, only when REACT_FRONTEND is on (off by default, so the
+# old Django pages keep answering every URL until a React page is confirmed).
+if settings.REACT_FRONTEND:
+    from .spa import react_urlpatterns
+
+    react_pages, react_catch_all = react_urlpatterns()
+    urlpatterns = react_pages + urlpatterns + react_catch_all

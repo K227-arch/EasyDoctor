@@ -1,0 +1,256 @@
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { api, ApiError, loginUrl } from '../../api/client.js';
+import AppLink from '../../components/AppLink.jsx';
+import FormField, { FormErrors, initialValues, Widget } from '../../components/FormField.jsx';
+import ProfessionalAvatar from '../../components/ProfessionalAvatar.jsx';
+import { useCollapse } from '../../hooks/bootstrap.js';
+import PatientLayout from '../../layouts/PatientLayout.jsx';
+import ForbiddenPage from '../ForbiddenPage.jsx';
+
+const PAGE_URL = '/patient/professionals/';
+
+/*
+ * The fields the old page's GET form sends, in page order. A checkbox is
+ * only sent when ticked, as a browser does.
+ */
+const QUERY_FIELDS = ['q', 'service', 'district', 'professional_title', 'practice_type', 'available', 'available_date'];
+
+function toQuery(values) {
+  const params = new URLSearchParams();
+  for (const name of QUERY_FIELDS) {
+    if (name === 'available') {
+      if (values.available) params.append('available', 'on');
+    } else {
+      params.append(name, values[name] ?? '');
+    }
+  }
+  return params.toString();
+}
+
+function plural(count, suffix = 's') {
+  return count === 1 ? '' : suffix;
+}
+
+/* One result card, as in patients/professional_search.html. */
+function ProfessionalCard({ professional: p }) {
+  // Each text is one string (one text node), as the template renders it,
+  // so the browser lays the letters out exactly the same.
+  const title = `${p.professional_title} · ${p.qualification}`;
+  const practice = `${p.practice_type}${p.affiliations.length ? ` · ${p.affiliations.join(', ')}` : ''}`;
+  const experience = `${p.years_of_experience} year${plural(p.years_of_experience)} experience`;
+  return (
+    <li>
+      <article className="professional-card">
+        <ProfessionalAvatar pictureUrl={p.profile_picture_url} initials={p.initials} />
+        <div className="professional-card-body">
+          <div className="professional-card-heading">
+            <h2 className="professional-name" title={p.full_name}>{p.full_name}</h2>
+            <span className="ed-status ed-status-success">Verified</span>
+          </div>
+          <p className="professional-title" title={title}>{title}</p>
+          <ul className="professional-facts">
+            <li><i className="bi bi-briefcase" aria-hidden="true"></i><span>{experience}</span></li>
+            <li><i className="bi bi-geo-alt" aria-hidden="true"></i><span title={p.district}>{p.district}</span></li>
+            <li><i className="bi bi-hospital" aria-hidden="true"></i><span title={practice}>{practice}</span></li>
+            {p.next_slot && (
+              <li className="professional-next-slot"><i className="bi bi-calendar2-check" aria-hidden="true"></i><span>{`Next slot ${p.next_slot.date}, ${p.next_slot.start_time}`}</span></li>
+            )}
+          </ul>
+          <a className="btn btn-ed-primary btn-sm professional-card-link" href={`/patient/professionals/${p.id}/`}>
+            View profile<span className="visually-hidden">{` of ${p.full_name}`}</span>
+          </a>
+        </div>
+      </article>
+    </li>
+  );
+}
+
+function Pagination({ page, search }) {
+  if (page.num_pages <= 1) return null;
+  // {% querystring page=N %}: the current query with only the page changed.
+  const pageLink = (number) => {
+    const params = new URLSearchParams(search);
+    params.set('page', number);
+    return `?${params}`;
+  };
+  return (
+    <nav aria-label="Results pages">
+      <ul className="pagination justify-content-center mt-4">
+        {page.previous_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.previous_page_number)}>Previous</Link></li>}
+        <li className="page-item disabled"><span className="page-link">{`Page ${page.number} of ${page.num_pages}`}</span></li>
+        {page.next_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.next_page_number)}>Next</Link></li>}
+      </ul>
+    </nav>
+  );
+}
+
+function Results({ data, search }) {
+  const { page, filters_applied: filtersApplied } = data;
+  if (page === null) {
+    return <div className="alert alert-warning" role="alert">Please correct the highlighted filters to see results.</div>;
+  }
+  const count = page.count;
+  return (
+    <>
+      <p className="results-count" role="status">
+        <span>{`${count} verified professional${plural(count)}${filtersApplied ? ` match${count === 1 ? 'es' : ''} your filters` : ''}`}</span>
+        {filtersApplied && <AppLink className="results-clear" href={PAGE_URL}>Clear all</AppLink>}
+      </p>
+      {page.results.length ? (
+        <ul className="professional-grid">
+          {page.results.map((professional) => <ProfessionalCard key={professional.id} professional={professional} />)}
+        </ul>
+      ) : (
+        <div className="empty-state">
+          <i className="bi bi-person-heart" aria-hidden="true"></i>
+          {filtersApplied ? (
+            <>
+              <h2 className="empty-state-title">No professionals match your search</h2>
+              <p>No verified professionals match these filters. Try a different name, or remove a filter to see more.</p>
+              <AppLink className="btn btn-ed-outline btn-sm" href={PAGE_URL}>Clear all filters</AppLink>
+            </>
+          ) : (
+            <>
+              <h2 className="empty-state-title">No professionals available yet</h2>
+              <p className="mb-0">Verified professionals will appear here as they join EasyDoctor. Please check back soon.</p>
+            </>
+          )}
+        </div>
+      )}
+      <Pagination page={page} search={search} />
+    </>
+  );
+}
+
+/*
+ * /patient/professionals/: a compact name search with a Filters (funnel)
+ * button; the other filters are in a collapsible panel (Bootstrap collapse),
+ * closed unless one of them has an error. The URL query string is the same
+ * as the old page's, so links and bookmarks keep working.
+ */
+/*
+ * The search form. It is only drawn once the first results have loaded, so
+ * its own hooks attach Bootstrap's collapse to the panel element that exists.
+ */
+function SearchForm({ data, onSearch }) {
+  const { form } = data;
+  const { fields } = form;
+  const [values, setValues] = useState(() => initialValues(form));
+  const [panelOpen, setPanelOpen] = useState(data.filters_open);
+  const panel = useRef(null);
+  useCollapse(panel, useCallback((open) => setPanelOpen(open), []));
+
+  // New results are like a new page load: the submitted values (as Django
+  // cleaned them) are shown, and the panel is open only when one of its
+  // filters has an error.
+  useEffect(() => {
+    setValues(initialValues(data.form));
+    setPanelOpen(data.filters_open);
+  }, [data]);
+
+  const onChange = (name, value) => setValues((current) => ({ ...current, [name]: value }));
+  const onSubmit = (event) => {
+    event.preventDefault();
+    onSearch(toQuery(values));
+  };
+
+  return (
+    <form className="search-bar" method="get" role="search" aria-label="Search professionals" onSubmit={onSubmit}>
+      <FormErrors errors={form.non_field_errors} />
+      <div className="search-row">
+        <div className="search-name">
+          <label className="visually-hidden" htmlFor={fields.q.id_for_label}>{fields.q.label}</label>
+          <i className="bi bi-search search-name-icon" aria-hidden="true"></i>
+          <Widget field={fields.q} value={values.q} onChange={onChange} />
+        </div>
+        <button type="submit" className="btn btn-ed-primary search-submit">
+          <i className="bi bi-search d-sm-none" aria-hidden="true"></i><span className="d-none d-sm-inline">Search</span><span className="visually-hidden d-sm-none">Search</span>
+        </button>
+        <button type="button" className="filter-toggle" data-bs-toggle="collapse" data-bs-target="#filterPanel"
+                aria-controls="filterPanel" aria-expanded={panelOpen ? 'true' : 'false'}>
+          <i className="bi bi-funnel" aria-hidden="true"></i>
+          <span className="filter-toggle-label">Filters</span>
+          {data.active_filter_count > 0 && (
+            <span className="filter-toggle-badge">{data.active_filter_count}<span className="visually-hidden"> active</span></span>
+          )}
+        </button>
+      </div>
+      {fields.q.errors.length > 0 && (
+        <div className="invalid-feedback d-block">
+          {fields.q.errors.map((error) => <Fragment key={error}><i className="bi bi-exclamation-circle" aria-hidden="true"></i> {error}</Fragment>)}
+        </div>
+      )}
+
+      <div className={`collapse ${panelOpen ? 'show' : ''}`} id="filterPanel" ref={panel}>
+        <div className="ed-card filter-panel">
+          <div className="filter-grid">
+            <FormField field={fields.service} value={values.service} onChange={onChange} />
+            <FormField field={fields.district} value={values.district} onChange={onChange} />
+            <FormField field={fields.professional_title} value={values.professional_title} onChange={onChange} />
+            <FormField field={fields.practice_type} value={values.practice_type} onChange={onChange} />
+            <div className="ed-field" role="group" aria-labelledby="filterAvailabilityLabel">
+              <span className="form-label" id="filterAvailabilityLabel">Availability</span>
+              <div className="form-check filter-check">
+                <Widget field={fields.available} value={values.available} onChange={onChange} />
+                <label className="form-check-label" htmlFor={fields.available.id_for_label}>{fields.available.label}</label>
+              </div>
+            </div>
+            <FormField field={fields.available_date} value={values.available_date} onChange={onChange} />
+          </div>
+          <div className="filter-actions">
+            <AppLink className="btn btn-ed-outline" href={PAGE_URL}>Clear filters</AppLink>
+            <button type="submit" className="btn btn-ed-primary"><i className="bi bi-check2" aria-hidden="true"></i> Apply filters</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+export default function ProfessionalSearchPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [data, setData] = useState(null);
+  const [forbidden, setForbidden] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    api('/api/patient/professionals/', { params: searchParams })
+      .then((result) => {
+        if (!current) return;
+        setData(result);
+        window.scrollTo(0, 0); // a search was a page load, which starts at the top
+      })
+      .catch((error) => {
+        if (!current || !(error instanceof ApiError)) return;
+        if (error.status === 401) navigate(loginUrl(location.pathname + location.search), { replace: true });
+        if (error.status === 403) setForbidden(true);
+      });
+    return () => { current = false; };
+    // searchParams changes with location.search
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
+
+  if (forbidden) return <ForbiddenPage />;
+
+  return (
+    <PatientLayout
+      active="professionals"
+      title="Find Professionals | EasyDoctor"
+      pageTitle="Find Professionals"
+      heading="Find a healthcare professional"
+      intro={<p className="app-page-intro">Every professional listed here has been verified by EasyDoctor and holds a current licence.</p>}
+    >
+      {data && (
+        <>
+          <SearchForm data={data} onSearch={(query) => navigate(`${PAGE_URL}?${query}`)} />
+          <div className="search-results">
+            <Results data={data} search={location.search} />
+          </div>
+        </>
+      )}
+    </PatientLayout>
+  );
+}

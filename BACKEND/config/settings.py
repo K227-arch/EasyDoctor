@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
     # EasyDoctor apps
     'accounts',
     'patients',
@@ -72,6 +73,7 @@ INSTALLED_APPS = [
     'appointments',
     'notifications',
     'administration',
+    'api',
     'translation',
 ]
 
@@ -166,6 +168,33 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [FRONTEND_DIR / 'static']
 # Where `collectstatic` gathers all static files for deployment.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+
+# React frontend (client/, built with Vite)
+#
+# `npm run build` in client/ writes client/dist. Its JavaScript and CSS are
+# served as static files under /static/client/. With REACT_FRONTEND on,
+# Django answers the pages already migrated to React with client/dist/index.html
+# (config/spa.py). Off by default: the old Django pages answer every URL.
+CLIENT_DIR = BASE_DIR.parent / 'client'
+REACT_BUILD_DIR = CLIENT_DIR / 'dist'
+REACT_FRONTEND = env.bool('DJANGO_REACT_FRONTEND', default=False)
+if REACT_BUILD_DIR.is_dir():
+    # The prefix must be a single name (Django matches it with os.sep).
+    STATICFILES_DIRS.append(('client', REACT_BUILD_DIR))
+
+REST_FRAMEWORK = {
+    # Same-origin session login with CSRF; see api/permissions.py.
+    'DEFAULT_AUTHENTICATION_CLASSES': ['api.permissions.SessionAuth'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_PARSER_CLASSES': [
+        'rest_framework.parsers.JSONParser',
+        'rest_framework.parsers.FormParser',
+        'rest_framework.parsers.MultiPartParser',
+    ],
+    'UNAUTHENTICATED_USER': 'django.contrib.auth.models.AnonymousUser',
+}
 
 
 # Media files (user uploads)

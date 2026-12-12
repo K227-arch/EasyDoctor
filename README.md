@@ -34,7 +34,10 @@ administrators verify professionals and keep the platform running.
 
 - **Backend:** Python, Django 6.1
 - **Database:** PostgreSQL
-- **Frontend:** Django templates with plain CSS and JavaScript (no build step)
+- **Frontend:** Django templates with plain CSS and JavaScript, being migrated
+  page by page to **React + Vite** (in `client/`). The login page and the
+  patient Find Professionals page are migrated; the rest are still templates.
+- **API for React:** Django REST Framework, with Django's session login and CSRF
 - **Images:** Pillow, for profile pictures and hospital logos
 
 ## Project layout
@@ -54,12 +57,14 @@ EasyDoctor/
 │   ├── notifications/      In-app notifications and reminders
 │   ├── discovery/          Patient-facing professional search
 │   ├── administration/     Administrator dashboard
+│   ├── api/                JSON API for the React frontend
 │   ├── requirements.txt
 │   ├── .env.example        Template for your local settings
 │   └── TESTING.md          How to run the tests
-└── FRONTEND/
-    ├── templates/          HTML templates, one folder per app
-    └── static/             CSS, JavaScript, images
+├── FRONTEND/
+│   ├── templates/          HTML templates, one folder per app
+│   └── static/             CSS, JavaScript, images (easydoctor.css is shared with React)
+└── client/                 React + Vite frontend (see client/README.md)
 ```
 
 Each app keeps its rules in its models and in a `services.py` module. Views and
@@ -72,6 +77,7 @@ so permission checks and validation stay in one place.
 
 - **Python 3.12 or newer** (the project is developed on Python 3.14)
 - **PostgreSQL** (14 or newer recommended)
+- **Node.js 20 or newer** (only for the React frontend in `client/`)
 - Git
 
 ### 1. Clone the repository
@@ -164,6 +170,23 @@ Open <http://127.0.0.1:8000/>.
 | `/administration/` | Administrator dashboard |
 | `/admin/` | Django admin |
 | `/api/discovery/` | Professional search API |
+| `/api/` | JSON API for the React frontend |
+
+### 8. Run the React frontend (optional, in a second terminal)
+
+The login page and the patient Find Professionals page are now React pages.
+To work on them, keep `runserver` running and start Vite:
+
+```bash
+cd client
+npm install        # first time only
+npm run dev
+```
+
+Open <http://localhost:5173/>. Vite serves the React pages and passes
+everything else (the API, the other pages, static files, the Django admin) to
+Django on port 8000, so the whole site works from this one address. See
+[client/README.md](client/README.md) for details and the production build.
 
 ## Trying it out locally
 
