@@ -5,7 +5,7 @@ import { isReactPage } from './src/routes.js';
 // The Django development server (python manage.py runserver). Another
 // address can be given in DJANGO_URL, e.g. DJANGO_URL=http://127.0.0.1:8001.
 // 127.0.0.1 rather than localhost: runserver listens on IPv4 only.
-const DJANGO = process.env.DJANGO_URL || 'http://127.0.0.1:8000';
+const DJANGO = process.env.DJANGO_URL || 'http://127.0.0.1:8080';
 
 /*
  * Development: open http://localhost:5173. The browser only ever talks to
@@ -38,8 +38,9 @@ export default defineConfig(({ command }) => ({
     cssMinify: false,
   },
   server: {
+    host: '127.0.0.1',
     port: 5173,
-    strictPort: true,
+    strictPort: false,
     // easydoctor.css is imported from ../FRONTEND/static/css (one shared file).
     fs: { allow: ['..'] },
     proxy: {
