@@ -1,0 +1,91 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}Find Professionals | EasyDoctor{% endblock %}
+{% block page_title %}Find Professionals{% endblock %}
+{% block page_heading %}Find a healthcare professional{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Every professional listed here has been verified by EasyDoctor and holds a current licence.</p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-lg-4 col-xl-3">
+        <form class="ed-card filter-panel" method="get" role="search" aria-label="Filter professionals">
+            <h2 class="filter-title">Filters</h2>
+            {% if form.non_field_errors %}{% include "partials/_form_errors.html" with form=form %}{% endif %}
+            {% include "partials/_form_field.html" with field=form.q %}
+            {% include "partials/_form_field.html" with field=form.service %}
+            {% include "partials/_form_field.html" with field=form.district %}
+            {% include "partials/_form_field.html" with field=form.professional_title %}
+            {% include "partials/_form_field.html" with field=form.practice_type %}
+            <div class="form-check mb-3">
+                {{ form.available }}
+                <label class="form-check-label" for="{{ form.available.id_for_label }}">{{ form.available.label }}</label>
+            </div>
+            {% include "partials/_form_field.html" with field=form.available_date %}
+            <div class="d-grid gap-2 mt-3">
+                <button type="submit" class="btn btn-ed-primary">Search</button>
+                {% if filters_applied %}<a class="btn btn-ed-outline" href="{% url 'patients:professionals' %}">Clear filters</a>{% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-8 col-xl-9">
+        {% if page is None %}
+            <div class="alert alert-warning" role="alert">Please correct the filters to see results.</div>
+        {% else %}
+            <p class="results-count" role="status">
+                {{ page.paginator.count }} verified professional{{ page.paginator.count|pluralize }}{% if filters_applied %} match{{ page.paginator.count|pluralize:"es," }} your filters{% endif %}
+            </p>
+            {% for professional in page %}
+                <article class="ed-card professional-card">
+                    <div class="professional-card-main">
+                        {% include "patients/_professional_avatar.html" %}
+                        <div class="professional-card-info">
+                            <div class="professional-card-heading">
+                                <h2 class="professional-name">{{ professional.user.get_full_name }}</h2>
+                                <span class="ed-status ed-status-success">Verified</span>
+                            </div>
+                            <p class="professional-title">{{ professional.get_professional_title_display }} &middot; {{ professional.qualification }}</p>
+                            <ul class="professional-facts">
+                                <li><i class="bi bi-briefcase" aria-hidden="true"></i>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }} experience</li>
+                                <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ professional.district }}</li>
+                                <li><i class="bi bi-hospital" aria-hidden="true"></i>{% if professional.discovery_affiliations %}{% for a in professional.discovery_affiliations %}{{ a.hospital.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ professional.get_practice_type_display }}{% endif %}</li>
+                                {% if professional.discovery_slots %}<li><i class="bi bi-calendar2-check" aria-hidden="true"></i>Next open slot {{ professional.discovery_slots.0.date|date:"D j M" }}, {{ professional.discovery_slots.0.start_time|time:"H:i" }}</li>{% endif %}
+                            </ul>
+                            <ul class="tag-list" aria-label="Services offered">
+                                {% for assignment in professional.discovery_services|slice:":4" %}
+                                    <li class="tag">{{ assignment.service.name }}</li>
+                                {% endfor %}
+                                {% if professional.discovery_services|length > 4 %}
+                                    <li class="tag tag-muted">+{{ professional.discovery_services|length|add:"-4" }} more</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="professional-card-action">
+                        <a class="btn btn-ed-primary" href="{% url 'patients:professional-detail' professional.pk %}">
+                            View profile<span class="visually-hidden"> of {{ professional.user.get_full_name }}</span>
+                        </a>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="empty-state">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <p class="mb-0">
+                        {% if filters_applied %}No verified professionals match these filters. Try removing a filter.{% else %}No verified professionals are available yet. Please check back soon.{% endif %}
+                    </p>
+                </div>
+            {% endfor %}
+
+            {% if page.paginator.num_pages > 1 %}
+                <nav aria-label="Results pages">
+                    <ul class="pagination justify-content-center mt-4">
+                        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="{% querystring page=page.previous_page_number %}">Previous</a></li>{% endif %}
+                        <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+                        {% if page.has_next %}<li class="page-item"><a class="page-link" href="{% querystring page=page.next_page_number %}">Next</a></li>{% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

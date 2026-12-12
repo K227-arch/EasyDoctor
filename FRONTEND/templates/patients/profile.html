@@ -1,0 +1,51 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}My Profile | EasyDoctor{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_heading %}My profile{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Keep your details up to date so professionals can reach you for home visits.</p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form class="ed-card" method="post" novalidate>
+            {% csrf_token %}
+            {% include "partials/_form_errors.html" with form=account_form %}
+            {% include "partials/_form_errors.html" with form=profile_form %}
+            <fieldset class="form-section">
+                <legend class="form-section-title">Personal details</legend>
+                <div class="row g-3">
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=account_form.first_name %}</div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=account_form.last_name %}</div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=profile_form.date_of_birth %}</div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=profile_form.gender %}</div>
+                </div>
+            </fieldset>
+            <fieldset class="form-section">
+                <legend class="form-section-title">Contact and location</legend>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="ed-field">
+                            <label class="form-label" for="account-email">Email address</label>
+                            <input class="form-control" id="account-email" type="email" value="{{ user.email }}" readonly aria-describedby="account-email-help">
+                            <div class="form-text" id="account-email-help">Your login. Contact EasyDoctor to change it.</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=account_form.phone_number %}</div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=profile_form.district %}</div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=profile_form.address %}</div>
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-ed-primary">Save changes</button>
+        </form>
+    </div>
+    <div class="col-xl-4">
+        <aside class="ed-card">
+            <span class="icon-tile"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+            <h2 class="card-title-ed">Password</h2>
+            <p class="text-muted-ed">Change your password at any time. You will need your current password.</p>
+            <a class="btn btn-ed-outline" href="{% url 'patients:change-password' %}">Change password</a>
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% comment %}
+Layout for account pages (login, registration, password reset): one centred
+card. Set the block auth_width to "wide" for longer forms.
+{% endcomment %}
+
+{% block meta_robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card auth-card-{% block auth_width %}narrow{% endblock %}">
+            <header class="auth-header">
+                {% block auth_icon %}{% endblock %}
+                <h1 class="auth-title">{% block auth_title %}{% endblock %}</h1>
+                {% block auth_intro %}{% endblock %}
+            </header>
+            {% block auth_body %}{% endblock %}
+        </div>
+        {% block auth_after %}{% endblock %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Services | EasyDoctor administration{% endblock %}
+{% block page_title %}Services{% endblock %}
+{% block page_heading %}Service catalogue{% endblock %}
+{% block page_intro %}<p class="app-page-intro">The predefined home healthcare categories and services. Deactivating stops professionals choosing them and hides them from patients; existing appointments are kept. Categories and services are not added here.</p>{% endblock %}
+
+{% block page %}
+<div class="d-grid gap-4">
+{% for category in categories %}
+    <section class="ed-card" aria-labelledby="category-{{ category.pk }}">
+        <div class="card-heading">
+            <div>
+                <h2 class="card-title-ed mb-1" id="category-{{ category.pk }}">{{ category.name }}</h2>
+                {% if category.is_active %}<span class="ed-status ed-status-success">Category active</span>{% else %}<span class="ed-status ed-status-danger">Category inactive</span>{% endif %}
+            </div>
+            {% if can.change_category %}
+                <form method="post" action="{% url 'administration:category-set-active' category.pk %}">
+                    {% csrf_token %}
+                    {% if category.is_active %}
+                        <input type="hidden" name="active" value="0">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="Deactivate {{ category.name }}? None of its services can then be chosen or booked.">Deactivate category</button>
+                    {% else %}
+                        <input type="hidden" name="active" value="1">
+                        <button type="submit" class="btn btn-ed-primary btn-sm">Activate category</button>
+                    {% endif %}
+                </form>
+            {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th scope="col">Service</th><th scope="col">Professionals offering</th><th scope="col">Appointments</th><th scope="col">Status</th>{% if can.change_service %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+                <tbody>
+                {% for service in category.services.all %}
+                    <tr>
+                        <td>{{ service.name }}</td>
+                        <td>{{ service.professional_count }}</td>
+                        <td>{{ service.appointment_count }}</td>
+                        <td>{% if service.is_active and category.is_active %}<span class="ed-status ed-status-success">Active</span>{% elif service.is_active %}<span class="ed-status ed-status-warning">Active (category inactive)</span>{% else %}<span class="ed-status ed-status-danger">Inactive</span>{% endif %}</td>
+                        {% if can.change_service %}
+                        <td class="text-end">
+                            <form method="post" action="{% url 'administration:service-set-active' service.pk %}">
+                                {% csrf_token %}
+                                {% if service.is_active %}
+                                    <input type="hidden" name="active" value="0">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Deactivate</button>
+                                {% else %}
+                                    <input type="hidden" name="active" value="1">
+                                    <button type="submit" class="btn btn-ed-primary btn-sm">Activate</button>
+                                {% endif %}
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-muted-ed small">No services in this category.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% empty %}
+    <div class="empty-state"><i class="bi bi-heart-pulse" aria-hidden="true"></i><p class="mb-0">The service catalogue is empty. Run <code>python manage.py seed_home_care_services</code>.</p></div>
+{% endfor %}
+</div>
+{% endblock %}

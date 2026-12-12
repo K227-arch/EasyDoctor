@@ -1,0 +1,50 @@
+{% extends "professionals/_layout.html" %}
+
+{% block title %}Hospital Affiliations | EasyDoctor{% endblock %}
+{% block page_title %}Hospital Affiliations{% endblock %}
+{% block page_heading %}Hospital affiliations{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Facilities you work with. Patients see an affiliation only after EasyDoctor has approved it and its hospital.</p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        {% if affiliations %}
+            <ul class="affiliation-list">
+                {% for affiliation in affiliations %}
+                    <li class="ed-card affiliation">
+                        <span class="icon-tile"><i class="bi bi-hospital" aria-hidden="true"></i></span>
+                        <div class="affiliation-body">
+                            <div class="affiliation-heading">
+                                <h2 class="affiliation-name">{{ affiliation.hospital.name }}</h2>
+                                <span class="ed-status {% if affiliation.status == 'approved' %}ed-status-success{% elif affiliation.status == 'rejected' %}ed-status-danger{% else %}ed-status-warning{% endif %}">{{ affiliation.get_status_display }}</span>
+                            </div>
+                            <dl class="detail-list">
+                                <div><dt>Position</dt><dd>{{ affiliation.position }}</dd></div>
+                                {% if affiliation.department %}<div><dt>Department</dt><dd>{{ affiliation.department }}</dd></div>{% endif %}
+                                <div><dt>Start date</dt><dd>{% if affiliation.start_date %}{{ affiliation.start_date|date:"j F Y" }}{% else %}Not recorded{% endif %}</dd></div>
+                                <div><dt>District</dt><dd>{{ affiliation.hospital.district }}</dd></div>
+                            </dl>
+                            {% if affiliation.status == 'approved' and affiliation.hospital.status != 'approved' %}
+                                <p class="appointment-hint mt-2 mb-0">The hospital itself is still being reviewed, so this affiliation is not shown to patients yet.</p>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="ed-card empty-state">
+                <i class="bi bi-hospital" aria-hidden="true"></i>
+                <p class="mb-0">You have no hospital affiliations. That is fine: independent professionals use EasyDoctor in exactly the same way.</p>
+            </div>
+        {% endif %}
+    </div>
+    <div class="col-xl-4">
+        <aside class="ed-card">
+            <span class="icon-tile"><i class="bi bi-info-circle" aria-hidden="true"></i></span>
+            <h2 class="card-title-ed">How affiliations work</h2>
+            <p class="text-muted-ed">Affiliations are recorded and approved by EasyDoctor administrators after checking with the facility. You cannot approve your own affiliation.</p>
+            <p class="text-muted-ed mb-0">An affiliation is shown to patients as extra information. It never replaces verification of your own registration.</p>
+        </aside>
+    </div>
+</div>
+{% endblock %}

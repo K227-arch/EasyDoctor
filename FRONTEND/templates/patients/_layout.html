@@ -1,0 +1,37 @@
+{% extends "partials/_app_shell.html" %}
+{% comment %}
+Patient dashboard layout: the shared dashboard shell with the patient's
+navigation. Pages fill page_title, page_heading, page_intro, page_actions
+and page. Views pass active_nav and unread_notifications.
+{% endcomment %}
+
+{% block sidebar_label %}Patient dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<a class="app-nav-link {% if active_nav == 'overview' %}active{% endif %}" href="{% url 'patients:dashboard' %}" {% if active_nav == 'overview' %}aria-current="page"{% endif %}>
+    <i class="bi bi-grid" aria-hidden="true"></i> Overview
+</a>
+<a class="app-nav-link {% if active_nav == 'services' %}active{% endif %}" href="{% url 'patients:find-healthcare' %}" {% if active_nav == 'services' %}aria-current="page"{% endif %}>
+    <i class="bi bi-heart-pulse" aria-hidden="true"></i> Find Healthcare
+</a>
+<a class="app-nav-link {% if active_nav == 'professionals' %}active{% endif %}" href="{% url 'patients:professionals' %}" {% if active_nav == 'professionals' %}aria-current="page"{% endif %}>
+    <i class="bi bi-person-badge" aria-hidden="true"></i> Find Professionals
+</a>
+<a class="app-nav-link {% if active_nav == 'appointments' %}active{% endif %}" href="{% url 'patients:appointments' %}" {% if active_nav == 'appointments' %}aria-current="page"{% endif %}>
+    <i class="bi bi-calendar2-heart" aria-hidden="true"></i> My Appointments
+</a>
+<a class="app-nav-link {% if active_nav == 'notifications' %}active{% endif %}" href="{% url 'patients:notifications' %}" {% if active_nav == 'notifications' %}aria-current="page"{% endif %}>
+    <i class="bi bi-bell" aria-hidden="true"></i> Notifications
+    {% if unread_notifications %}<span class="app-nav-badge">{{ unread_notifications }}<span class="visually-hidden"> unread</span></span>{% endif %}
+</a>
+<a class="app-nav-link {% if active_nav == 'profile' %}active{% endif %}" href="{% url 'patients:profile' %}" {% if active_nav == 'profile' %}aria-current="page"{% endif %}>
+    <i class="bi bi-person-circle" aria-hidden="true"></i> My Profile
+</a>
+{% endblock %}
+
+{% block notifications_url %}{% url 'patients:notifications' %}{% endblock %}
+
+{% block account_links %}
+<li><a class="dropdown-item" href="{% url 'patients:profile' %}"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>My profile</a></li>
+<li><a class="dropdown-item" href="{% url 'patients:change-password' %}"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Change password</a></li>
+{% endblock %}

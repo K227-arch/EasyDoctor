@@ -1,0 +1,40 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Users | EasyDoctor administration{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block page_heading %}User management{% endblock %}
+{% block page_intro %}<p class="app-page-intro">{% for label, count in role_counts %}{{ count }} {{ label|lower }}{{ count|pluralize }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}. Accounts are deactivated, never deleted, so appointment and verification history is kept.</p>{% endblock %}
+
+{% block page %}
+{% url 'administration:users' as reset_url %}
+{% include "administration/_filters.html" with reset_url=reset_url %}
+
+<div class="ed-card p-0 mt-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Profile</th><th scope="col">Registered</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+            {% for account in page_obj %}
+                <tr>
+                    <td><a href="{% url 'administration:user-detail' account.pk %}">{{ account.get_full_name }}</a></td>
+                    <td>{{ account.email }}</td>
+                    <td>{{ account.get_role_display }}{% if account.is_staff %} <span class="tag tag-muted">Staff</span>{% endif %}</td>
+                    <td class="small">
+                        {% if account.patient_profile %}Patient &middot; {{ account.patient_profile.district }}
+                        {% elif account.professional_profile %}{{ account.professional_profile.get_professional_title_display }} &middot; {{ account.professional_profile.district }}
+                        {% else %}<span class="text-muted-ed">&ndash;</span>{% endif %}
+                    </td>
+                    <td><time datetime="{{ account.date_joined|date:'c' }}">{{ account.date_joined|date:"j M Y" }}</time></td>
+                    <td>{% if account.is_active %}<span class="ed-status ed-status-success">Active</span>{% else %}<span class="ed-status ed-status-danger">Inactive</span>{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6"><div class="empty-inline"><i class="bi bi-people" aria-hidden="true"></i>No users match these filters.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "administration/_pagination.html" %}
+{% endblock %}

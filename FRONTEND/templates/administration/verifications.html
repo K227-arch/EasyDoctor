@@ -1,0 +1,38 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Professional verification | EasyDoctor administration{% endblock %}
+{% block page_title %}Verification{% endblock %}
+{% block page_heading %}Professional verification{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Check each registration manually on the official <a href="{{ portal_url }}" target="_blank" rel="noopener">Uganda eHealth Professionals Portal<span class="visually-hidden"> (opens in a new tab)</span></a>, then record what you found. EasyDoctor never verifies anyone automatically.</p>{% endblock %}
+
+{% block page %}
+{% include "administration/_tabs.html" %}
+{% url 'administration:verifications' as reset_url %}
+{% include "administration/_filters.html" with reset_url=reset_url|add:"?tab="|add:tab keep_name="tab" keep_value=tab %}
+
+<div class="ed-card p-0 mt-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th scope="col">Professional</th><th scope="col">Registration no.</th><th scope="col">Council</th><th scope="col">Status</th><th scope="col">Licence expiry</th><th scope="col">{% if tab == 'awaiting' %}Submitted{% else %}Checked{% endif %}</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+            {% for record in page_obj %}
+                <tr>
+                    <td>{% if record.professional %}{{ record.professional.user.get_full_name }}<small class="d-block text-muted-ed">{{ record.professional.get_professional_title_display }}</small>{% else %}<span class="text-muted-ed">(profile deleted)</span>{% endif %}</td>
+                    <td><code>{{ record.registration_number }}</code></td>
+                    <td class="small">{{ record.get_professional_council_display }}</td>
+                    <td>{% include "administration/_verification_status.html" %}</td>
+                    <td>{{ record.licence_expiry_date|date:"j M Y"|default:"&ndash;" }}</td>
+                    <td class="small">{% if tab == 'awaiting' %}{{ record.created_at|date:"j M Y" }}{% else %}{{ record.checked_at|date:"j M Y"|default:"&ndash;" }}{% if record.checked_by %}<span class="d-block text-muted-ed">{{ record.checked_by.get_full_name }}</span>{% endif %}{% endif %}</td>
+                    <td class="text-end"><a class="btn btn-sm {% if record.status == 'pending' or record.status == 'under_review' %}btn-ed-primary{% else %}btn-ed-outline{% endif %}" href="{% url 'administration:verification-detail' record.pk %}">{% if record.status == 'pending' or record.status == 'under_review' %}Review{% else %}View{% endif %}</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7"><div class="empty-inline"><i class="bi bi-patch-check" aria-hidden="true"></i>No verification records here.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "administration/_pagination.html" %}
+{% endblock %}

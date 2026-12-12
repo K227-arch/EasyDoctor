@@ -1,0 +1,6 @@
+{# Profile photo, or initials when there is none.  professional, size ("lg" optional) #}
+{% if professional.profile_picture %}
+    <img class="avatar avatar-{{ size|default:'md' }}" src="{{ professional.profile_picture.url }}" alt="">
+{% else %}
+    <span class="avatar avatar-{{ size|default:'md' }}" aria-hidden="true">{{ professional.user.first_name|first|upper }}{{ professional.user.last_name|first|upper }}</span>
+{% endif %}

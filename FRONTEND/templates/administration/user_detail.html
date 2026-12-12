@@ -1,0 +1,103 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}{{ account.get_full_name }} | EasyDoctor administration{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block page_heading %}{{ account.get_full_name }}{% endblock %}
+{% block page_intro %}<p class="app-page-intro">{{ account.get_role_display }} &middot; registered {{ account.date_joined|date:"j F Y" }}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-ed-outline" href="{% url 'administration:users' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> All users</a>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8 d-grid gap-4 align-content-start">
+        <section class="ed-card" aria-labelledby="account-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="account-heading">Account</h2>
+                {% if account.is_active %}<span class="ed-status ed-status-success">Active</span>{% else %}<span class="ed-status ed-status-danger">Inactive</span>{% endif %}
+            </div>
+            <dl class="detail-list">
+                <div><dt>Email</dt><dd>{{ account.email }}</dd></div>
+                <div><dt>Phone</dt><dd>{{ account.phone_number|default:"Not given" }}</dd></div>
+                <div><dt>Role</dt><dd>{{ account.get_role_display }}</dd></div>
+                <div><dt>Access</dt><dd>{% if account.is_superuser %}Superuser{% elif account.is_staff %}Staff{% else %}Standard account{% endif %}</dd></div>
+                <div><dt>Registered</dt><dd>{{ account.date_joined|date:"j F Y, H:i" }}</dd></div>
+                <div><dt>Last login</dt><dd>{{ account.last_login|date:"j F Y, H:i"|default:"Never" }}</dd></div>
+            </dl>
+            {% if can_change_status %}
+                <form method="post" action="{% url 'administration:user-set-active' account.pk %}" class="mt-3">
+                    {% csrf_token %}
+                    {% if account.is_active %}
+                        <input type="hidden" name="active" value="0">
+                        <button type="submit" class="btn btn-outline-secondary" data-confirm="Deactivate this account? The person will no longer be able to sign in. Their records are kept.">
+                            <i class="bi bi-person-dash" aria-hidden="true"></i> Deactivate account
+                        </button>
+                    {% else %}
+                        <input type="hidden" name="active" value="1">
+                        <button type="submit" class="btn btn-ed-primary"><i class="bi bi-person-check" aria-hidden="true"></i> Activate account</button>
+                    {% endif %}
+                    <p class="form-text mb-0 mt-2">Deactivating blocks sign-in only. Nothing is deleted.</p>
+                </form>
+            {% elif account.pk == user.pk %}
+                <p class="form-text mt-3 mb-0">You cannot deactivate your own account.</p>
+            {% endif %}
+        </section>
+
+        {% if patient %}
+        <section class="ed-card" aria-labelledby="patient-heading">
+            <h2 class="card-title-ed" id="patient-heading">Patient profile</h2>
+            <dl class="detail-list">
+                <div><dt>District</dt><dd>{{ patient.district }}</dd></div>
+                <div><dt>Address</dt><dd>{{ patient.address|default:"Not given" }}</dd></div>
+                <div><dt>Gender</dt><dd>{{ patient.get_gender_display|default:"Not given" }}</dd></div>
+                <div><dt>Date of birth</dt><dd>{{ patient.date_of_birth|date:"j F Y"|default:"Not given" }}</dd></div>
+            </dl>
+        </section>
+        {% endif %}
+
+        {% if professional %}
+        <section class="ed-card" aria-labelledby="professional-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="professional-heading">Professional profile</h2>
+                <span class="ed-status {% if verification.is_verified %}ed-status-success{% elif verification.status == 'rejected' %}ed-status-danger{% else %}ed-status-warning{% endif %}">{{ verification.label }}</span>
+            </div>
+            <dl class="detail-list">
+                <div><dt>Title</dt><dd>{{ professional.get_professional_title_display }}</dd></div>
+                <div><dt>Council</dt><dd>{{ professional.get_professional_council_display }}</dd></div>
+                <div><dt>Registration number</dt><dd>{{ professional.registration_number }}</dd></div>
+                <div><dt>Qualification</dt><dd>{{ professional.qualification }}</dd></div>
+                <div><dt>Experience</dt><dd>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }}</dd></div>
+                <div><dt>Practice</dt><dd>{{ professional.get_practice_type_display }} &middot; {{ professional.district }}</dd></div>
+                <div><dt>Services offered</dt><dd>{% for item in services_offered %}{{ item.service.name }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</dd></div>
+                <div><dt>Hospital affiliations</dt><dd>{% for affiliation in affiliations %}{{ affiliation.hospital.name }} ({{ affiliation.get_status_display|lower }}){% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd></div>
+            </dl>
+            {% if latest_check and sections.verification %}
+                <a class="btn btn-ed-outline btn-sm mt-3" href="{% url 'administration:verification-detail' latest_check.pk %}"><i class="bi bi-patch-check" aria-hidden="true"></i> Open verification record</a>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {% if patient or professional %}
+        <section class="ed-card" aria-labelledby="appointments-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="appointments-heading">Recent appointments</h2>
+                {% if sections.appointments %}<a class="small-link" href="{% url 'administration:appointments' %}?{% if patient %}patient{% else %}professional{% endif %}={{ account.email|urlencode }}">View all</a>{% endif %}
+            </div>
+            <p class="small text-muted-ed">{% for row in appointment_counts %}{{ row.label }}: {{ row.value }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
+            <ul class="admin-list">
+            {% for appointment in recent_appointments %}
+                <li>
+                    {% if sections.appointments %}<a href="{% url 'administration:appointment-detail' appointment.pk %}">{{ appointment.service.name }}</a>{% else %}<span>{{ appointment.service.name }}</span>{% endif %}
+                    <span class="small text-muted-ed">{{ appointment.date|date:"j M Y" }}, {{ appointment.start_time|time:"H:i" }} &middot; with {% if patient %}{{ appointment.professional.user.get_full_name }}{% else %}{{ appointment.patient.user.get_full_name }}{% endif %}</span>
+                    {% include "patients/_appointment_status.html" %}
+                </li>
+            {% empty %}
+                <li class="empty-inline"><i class="bi bi-calendar2" aria-hidden="true"></i>No appointments.</li>
+            {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+    </div>
+    <div class="col-xl-4">
+        {% include "administration/_history.html" %}
+    </div>
+</div>
+{% endblock %}

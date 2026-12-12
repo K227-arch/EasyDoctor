@@ -1,0 +1,89 @@
+{% extends "professionals/_layout.html" %}
+
+{% block title %}My Profile | EasyDoctor{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_heading %}My professional profile{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Keep your practice details up to date. Your biography, photo, qualification, experience and district are shown to patients once you are verified.</p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form class="ed-card" method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            {% include "partials/_form_errors.html" with form=contact_form %}
+            {% include "partials/_form_errors.html" with form=profile_form %}
+
+            <fieldset class="form-section">
+                <legend class="form-section-title">Profile photo and biography</legend>
+                <div class="photo-field">
+                    {% include "patients/_professional_avatar.html" with professional=profile size="lg" %}
+                    <div class="flex-grow-1">
+                        {% include "partials/_form_field.html" with field=profile_form.profile_picture %}
+                        {% if profile_form.remove_profile_picture %}
+                            <div class="form-check">
+                                {{ profile_form.remove_profile_picture }}
+                                <label class="form-check-label" for="{{ profile_form.remove_profile_picture.id_for_label }}">{{ profile_form.remove_profile_picture.label }}</label>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% include "partials/_form_field.html" with field=profile_form.bio %}
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend class="form-section-title">Qualification and experience</legend>
+                <div class="row g-3">
+                    <div class="col-sm-8">{% include "partials/_form_field.html" with field=profile_form.qualification %}</div>
+                    <div class="col-sm-4">{% include "partials/_form_field.html" with field=profile_form.years_of_experience %}</div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend class="form-section-title">Contact and location</legend>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="ed-field">
+                            <label class="form-label" for="account-email">Email address</label>
+                            <input class="form-control" id="account-email" type="email" value="{{ user.email }}" readonly aria-describedby="account-email-help">
+                            <div class="form-text" id="account-email-help">Your login. Contact EasyDoctor to change it.</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=contact_form.phone_number %}</div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=profile_form.district %}</div>
+                    <div class="col-sm-6">{% include "partials/_form_field.html" with field=profile_form.practice_type %}</div>
+                    <div class="col-12">{% include "partials/_form_field.html" with field=profile_form.address %}</div>
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-ed-primary">Save changes</button>
+        </form>
+    </div>
+
+    <div class="col-xl-4 d-grid gap-4 align-content-start">
+        <section class="ed-card">
+            {% include "professionals/_verification_card.html" with verification=verification %}
+        </section>
+
+        <section class="ed-card" aria-labelledby="registration-heading">
+            <h2 class="card-title-ed" id="registration-heading">Registration details</h2>
+            <dl class="detail-list">
+                <div><dt>Name</dt><dd>{{ user.get_full_name }}</dd></div>
+                <div><dt>Category</dt><dd>{{ profile.get_professional_title_display }}</dd></div>
+                <div><dt>Council</dt><dd>{{ profile.get_professional_council_display }}</dd></div>
+                <div><dt>Registration no.</dt><dd>{{ profile.registration_number }}</dd></div>
+            </dl>
+            <p class="text-muted-ed small mt-3 mb-0">
+                These details are what EasyDoctor verifies with your professional council, so you cannot edit them here.
+                To correct them, contact an EasyDoctor administrator; changed details are verified again before patients can book you.
+            </p>
+        </section>
+
+        <section class="ed-card">
+            <span class="icon-tile"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+            <h2 class="card-title-ed">Password</h2>
+            <p class="text-muted-ed">Change your password at any time. You will need your current password.</p>
+            <a class="btn btn-ed-outline" href="{% url 'professionals:change-password' %}">Change password</a>
+        </section>
+    </div>
+</div>
+{% endblock %}

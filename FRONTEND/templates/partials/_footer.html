@@ -1,0 +1,52 @@
+{% load static %}
+{% url 'home' as home_url %}
+<footer class="site-footer">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-lg-4">
+                <a class="brand brand-light mb-3" href="{{ home_url }}">
+                    <img src="{% static 'images/logo-mark.svg' %}" alt="" width="36" height="36">
+                    <span>EasyDoctor</span>
+                </a>
+                <p class="footer-text">
+                    Trusted at-home healthcare in Uganda. We connect patients with verified
+                    healthcare professionals who bring quality care to the home.
+                </p>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2 offset-lg-1">
+                <h2 class="footer-heading">Explore</h2>
+                <ul class="footer-links">
+                    <li><a href="{{ home_url }}#top">Home</a></li>
+                    <li><a href="{{ home_url }}#about">About</a></li>
+                    <li><a href="{{ home_url }}#services">Services</a></li>
+                    <li><a href="{{ home_url }}#how-it-works">How It Works</a></li>
+                </ul>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+                <h2 class="footer-heading">Get started</h2>
+                <ul class="footer-links">
+                    <li><a href="{{ home_url }}#services">Find Healthcare</a></li>
+                    <li>{% include "partials/_link.html" with url=frontend_links.professional_register label="Join as a Professional" feature="Professional registration" %}</li>
+                    <li>{% include "partials/_link.html" with url=frontend_links.login label="Login" feature="Signing in" %}</li>
+                </ul>
+            </div>
+
+            <div class="col-md-4 col-lg-3">
+                <h2 class="footer-heading">Contact</h2>
+                {# Placeholders: replace with EasyDoctor's real contact details once confirmed. #}
+                <ul class="footer-contact">
+                    <li><i class="bi bi-telephone" aria-hidden="true"></i><span>Phone: <em>to be announced</em></span></li>
+                    <li><i class="bi bi-envelope" aria-hidden="true"></i><span>Email: <em>to be announced</em></span></li>
+                    <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Address: <em>to be announced</em></span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p class="mb-0">&copy; {% now "Y" %} EasyDoctor. All rights reserved.</p>
+            <p class="mb-0">Home healthcare, made simple.</p>
+        </div>
+    </div>
+</footer>

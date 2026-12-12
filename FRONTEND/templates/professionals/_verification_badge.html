@@ -1,0 +1,10 @@
+{# Verification status badge.  verification: a professionals.views.VerificationState #}
+{% if verification.status == 'verified' %}
+    <span class="ed-status ed-status-success">Verified</span>
+{% elif verification.status == 'rejected' %}
+    <span class="ed-status ed-status-danger">Rejected</span>
+{% elif verification.status == 'expired' %}
+    <span class="ed-status ed-status-info">Expired</span>
+{% else %}
+    <span class="ed-status ed-status-warning">Pending verification</span>
+{% endif %}

@@ -1,0 +1,37 @@
+{% extends "professionals/_layout.html" %}
+
+{% block title %}Edit slot | EasyDoctor{% endblock %}
+{% block page_title %}My Availability{% endblock %}
+{% block page_heading %}Edit time slot{% endblock %}
+{% block page_intro %}<p class="app-page-intro"><a class="small-link" href="{% url 'professionals:availability' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to my availability</a></p>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-lg-8 col-xl-6">
+        <form class="ed-card" method="post" novalidate>
+            {% csrf_token %}
+            {% include "partials/_form_errors.html" with form=form %}
+            {% if slot.holding %}
+                <div class="notice">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <p class="mb-0">This slot is booked ({{ slot.holding.get_status_display|lower }}: {{ slot.holding.service.name }} for {{ slot.holding.patient.user.get_full_name }}), so its date and time stay fixed. You can still stop offering it.</p>
+                </div>
+            {% endif %}
+            {% include "partials/_form_field.html" with field=form.date %}
+            <div class="row g-3">
+                <div class="col-6">{% include "partials/_form_field.html" with field=form.start_time %}</div>
+                <div class="col-6">{% include "partials/_form_field.html" with field=form.end_time %}</div>
+            </div>
+            <div class="form-check mb-1">
+                {{ form.is_available }}
+                <label class="form-check-label" for="{{ form.is_available.id_for_label }}">{{ form.is_available.label }}</label>
+            </div>
+            <p class="form-text mt-0 mb-3">{{ form.is_available.help_text }} Times are Kampala time (EAT).</p>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-ed-primary">Save slot</button>
+                <a class="btn btn-ed-outline" href="{% url 'professionals:availability' %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

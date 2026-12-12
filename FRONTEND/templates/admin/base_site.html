@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% comment %}
+Extends Django's own admin/base_site.html (Django skips this file when
+resolving the parent) and only adds the EasyDoctor colour theme. Titles,
+branding, navigation and behaviour are unchanged.
+{% endcomment %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin-theme.css' %}">
+{% endblock %}

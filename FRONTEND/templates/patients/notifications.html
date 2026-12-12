@@ -1,0 +1,70 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}Notifications | EasyDoctor{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_heading %}Notifications{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Updates about your appointments.</p>{% endblock %}
+{% block page_actions %}
+    {% if unread_notifications %}
+        <form method="post" action="{% url 'patients:notifications-read-all' %}">
+            {% csrf_token %}
+            <input type="hidden" name="show" value="{% if show_unread %}unread{% endif %}">
+            <button type="submit" class="btn btn-ed-outline"><i class="bi bi-check2-all" aria-hidden="true"></i> Mark all as read</button>
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% block page %}
+<nav class="status-tabs" aria-label="Filter notifications">
+    <a class="status-tab {% if not show_unread %}active{% endif %}" href="{% url 'patients:notifications' %}" {% if not show_unread %}aria-current="page"{% endif %}>All</a>
+    <a class="status-tab {% if show_unread %}active{% endif %}" href="{% url 'patients:notifications' %}?show=unread" {% if show_unread %}aria-current="page"{% endif %}>
+        Unread <span class="status-tab-count">{{ unread_notifications }}</span>
+    </a>
+</nav>
+
+<ul class="notification-list">
+    {% for notification in page %}
+        <li class="notification {% if not notification.is_read %}is-unread{% endif %}">
+            <span class="notification-dot" aria-hidden="true"></span>
+            <div class="notification-body">
+                <div class="notification-heading">
+                    <h2 class="notification-title">
+                        {% if not notification.is_read %}<span class="visually-hidden">Unread: </span>{% endif %}{{ notification.title }}
+                    </h2>
+                    <time class="notification-time" datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"j M Y, H:i" }}</time>
+                </div>
+                <p class="notification-message">{{ notification.message }}</p>
+                <div class="notification-actions">
+                    {% if notification.appointment_id %}
+                        <a class="small-link" href="{% url 'patients:appointments' %}">View appointments</a>
+                    {% endif %}
+                    {% if not notification.is_read %}
+                        <form method="post" action="{% url 'patients:notification-read' notification.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="show" value="{% if show_unread %}unread{% endif %}">
+                            <button type="submit" class="btn btn-link btn-sm p-0">Mark as read</button>
+                        </form>
+                    {% else %}
+                        <span class="text-muted-ed small">Read</span>
+                    {% endif %}
+                </div>
+            </div>
+        </li>
+    {% empty %}
+        <li class="empty-state">
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            <p class="mb-0">{% if show_unread %}You have no unread notifications.{% else %}You have no notifications yet.{% endif %}</p>
+        </li>
+    {% endfor %}
+</ul>
+
+{% if page.paginator.num_pages > 1 %}
+    <nav aria-label="Notification pages">
+        <ul class="pagination justify-content-center mt-4">
+            {% if page.has_previous %}<li class="page-item"><a class="page-link" href="{% querystring page=page.previous_page_number %}">Newer</a></li>{% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+            {% if page.has_next %}<li class="page-item"><a class="page-link" href="{% querystring page=page.next_page_number %}">Older</a></li>{% endif %}
+        </ul>
+    </nav>
+{% endif %}
+{% endblock %}

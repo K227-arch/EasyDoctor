@@ -1,0 +1,99 @@
+{% comment %}
+One appointment, seen by the professional it is assigned to.
+  appointment   the appointment (view sets appointment.has_started)
+  verification  the professional's VerificationState (Accept needs Verified)
+  actions       show the action buttons (optional)
+The patient's phone number is shown only while the appointment is open.
+Every action is a POST to the server, which applies appointments.services.
+{% endcomment %}
+<article class="appointment-card">
+    <div class="appointment-date" aria-hidden="true">
+        <span class="appointment-day">{{ appointment.date|date:"d" }}</span>
+        <span class="appointment-month">{{ appointment.date|date:"M" }}</span>
+    </div>
+    <div class="appointment-body">
+        <div class="appointment-heading">
+            <h3 class="appointment-service">{{ appointment.service.name }}</h3>
+            {% include "patients/_appointment_status.html" %}
+        </div>
+        <ul class="appointment-meta">
+            <li><i class="bi bi-person" aria-hidden="true"></i><span><span class="visually-hidden">Patient: </span>{{ appointment.patient.user.get_full_name }}</span></li>
+            <li><i class="bi bi-clock" aria-hidden="true"></i><time datetime="{{ appointment.date|date:'Y-m-d' }}T{{ appointment.start_time|time:'H:i' }}">{{ appointment.date|date:"l j F Y" }}, {{ appointment.start_time|time:"H:i" }}&ndash;{{ appointment.end_time|time:"H:i" }}</time></li>
+            <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span><span class="visually-hidden">Visit location: </span>{{ appointment.address }}, {{ appointment.district }}</span></li>
+            {% if appointment.is_active %}
+                <li><i class="bi bi-telephone" aria-hidden="true"></i><a href="tel:{{ appointment.contact_number }}"><span class="visually-hidden">Patient contact number: </span>{{ appointment.contact_number }}</a></li>
+            {% endif %}
+        </ul>
+        {% if appointment.notes and appointment.is_active %}
+            <p class="appointment-note"><strong>Patient's note:</strong> {{ appointment.notes }}</p>
+        {% endif %}
+        {% if appointment.status == 'cancelled' %}
+            <p class="appointment-note">
+                Cancelled by {% if appointment.cancelled_by == 'professional' %}you{% else %}{{ appointment.get_cancelled_by_display|lower }}{% endif %}{% if appointment.cancelled_at %} on {{ appointment.cancelled_at|date:"j M Y" }}{% endif %}.
+                {% if appointment.cancellation_reason %}Reason: {{ appointment.cancellation_reason }}{% endif %}
+            </p>
+        {% endif %}
+
+        {% if actions and appointment.is_active %}
+            <div class="appointment-actions">
+                {% if appointment.status == 'pending' %}
+                    {% if not appointment.has_started and verification.is_verified %}
+                        <form method="post" action="{% url 'professionals:accept-appointment' appointment.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-ed-primary btn-sm"><i class="bi bi-check2" aria-hidden="true"></i> Accept</button>
+                        </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'professionals:reject-appointment' appointment.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-ed-outline btn-sm"><i class="bi bi-x-lg" aria-hidden="true"></i> Decline</button>
+                    </form>
+                    {% if appointment.has_started %}
+                        <span class="appointment-hint">This visit time has passed, so it can no longer be accepted.</span>
+                    {% elif not verification.is_verified %}
+                        <span class="appointment-hint">You can accept requests once your verification is current.</span>
+                    {% endif %}
+                {% elif appointment.status == 'accepted' %}
+                    {% if appointment.has_started %}
+                        <form method="post" action="{% url 'professionals:complete-appointment' appointment.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-ed-primary btn-sm"><i class="bi bi-check2-circle" aria-hidden="true"></i> Mark as completed</button>
+                        </form>
+                    {% endif %}
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#cancel-{{ appointment.pk }}">
+                        Cancel appointment
+                    </button>
+                    {% if not appointment.has_started %}
+                        <span class="appointment-hint">You can mark the visit as completed from {{ appointment.start_time|time:"H:i" }} on {{ appointment.date|date:"j M" }}.</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            {% if appointment.status == 'accepted' %}
+                <div class="modal fade" id="cancel-{{ appointment.pk }}" tabindex="-1" aria-labelledby="cancel-{{ appointment.pk }}-title" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <form class="modal-content" method="post" action="{% url 'professionals:cancel-appointment' appointment.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5" id="cancel-{{ appointment.pk }}-title">Cancel this appointment?</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>{{ appointment.service.name }} with {{ appointment.patient.user.get_full_name }} on {{ appointment.date|date:"j F Y" }} at {{ appointment.start_time|time:"H:i" }}. The patient will be notified and shown your reason.</p>
+                                <label class="form-label" for="reason-{{ appointment.pk }}">Reason for cancelling<span class="required-mark" aria-hidden="true">*</span></label>
+                                <textarea class="form-control" id="reason-{{ appointment.pk }}" name="reason" rows="3" maxlength="1000" required></textarea>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-ed-outline" data-bs-dismiss="modal">Keep appointment</button>
+                                <button type="submit" class="btn btn-danger">Cancel appointment</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</article>

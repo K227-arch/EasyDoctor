@@ -1,0 +1,54 @@
+{% comment %}
+One appointment.  appointment: the appointment; actions: show the cancel button (optional)
+{% endcomment %}
+<article class="appointment-card">
+    <div class="appointment-date" aria-hidden="true">
+        <span class="appointment-day">{{ appointment.date|date:"d" }}</span>
+        <span class="appointment-month">{{ appointment.date|date:"M" }}</span>
+    </div>
+    <div class="appointment-body">
+        <div class="appointment-heading">
+            <h3 class="appointment-service">{{ appointment.service.name }}</h3>
+            {% include "patients/_appointment_status.html" %}
+        </div>
+        <ul class="appointment-meta">
+            <li><i class="bi bi-person" aria-hidden="true"></i>{{ appointment.professional.user.get_full_name }}, {{ appointment.professional.get_professional_title_display }}</li>
+            <li><i class="bi bi-clock" aria-hidden="true"></i><time datetime="{{ appointment.date|date:'Y-m-d' }}T{{ appointment.start_time|time:'H:i' }}">{{ appointment.date|date:"l j F Y" }}, {{ appointment.start_time|time:"H:i" }}&ndash;{{ appointment.end_time|time:"H:i" }}</time></li>
+            <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ appointment.address }}, {{ appointment.district }}</li>
+        </ul>
+        {% if appointment.status == 'cancelled' %}
+            <p class="appointment-note">
+                Cancelled by {{ appointment.get_cancelled_by_display|lower }}{% if appointment.cancelled_at %} on {{ appointment.cancelled_at|date:"j M Y" }}{% endif %}.
+                {% if appointment.cancellation_reason %}Reason: {{ appointment.cancellation_reason }}{% endif %}
+            </p>
+        {% endif %}
+        {% if actions and appointment.is_active %}
+            <div class="appointment-actions">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#cancel-{{ appointment.pk }}">
+                    Cancel appointment
+                </button>
+            </div>
+            <div class="modal fade" id="cancel-{{ appointment.pk }}" tabindex="-1" aria-labelledby="cancel-{{ appointment.pk }}-title" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <form class="modal-content" method="post" action="{% url 'patients:cancel-appointment' appointment.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="cancel-{{ appointment.pk }}-title">Cancel this appointment?</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>{{ appointment.service.name }} with {{ appointment.professional.user.get_full_name }} on {{ appointment.date|date:"j F Y" }} at {{ appointment.start_time|time:"H:i" }}.</p>
+                            <label class="form-label" for="reason-{{ appointment.pk }}">Reason <span class="text-muted-ed fw-normal">(optional)</span></label>
+                            <textarea class="form-control" id="reason-{{ appointment.pk }}" name="reason" rows="3" maxlength="1000"></textarea>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-ed-outline" data-bs-dismiss="modal">Keep appointment</button>
+                            <button type="submit" class="btn btn-danger">Cancel appointment</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</article>

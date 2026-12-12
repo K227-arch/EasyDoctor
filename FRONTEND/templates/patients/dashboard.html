@@ -1,0 +1,87 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}Overview | EasyDoctor{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_heading %}Welcome, {{ user.first_name }}{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Find trusted healthcare professionals and manage your home visits in one place.</p>{% endblock %}
+
+{% block page %}
+{% if not profile %}
+    <div class="notice">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <p class="mb-0">Please <a href="{% url 'patients:profile' %}">complete your profile</a> with your district before requesting appointments.</p>
+    </div>
+{% endif %}
+
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-sm-4">
+        <a class="stat-card" href="{% url 'patients:appointments' %}?status=accepted">
+            <span class="stat-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span>
+            <span class="ed-stat-value">{{ stats.upcoming }}</span>
+            <span class="ed-stat-label">Upcoming appointment{{ stats.upcoming|pluralize }}</span>
+        </a>
+    </div>
+    <div class="col-sm-4">
+        <a class="stat-card" href="{% url 'patients:appointments' %}?status=pending">
+            <span class="stat-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+            <span class="ed-stat-value">{{ stats.pending }}</span>
+            <span class="ed-stat-label">Pending request{{ stats.pending|pluralize }}</span>
+        </a>
+    </div>
+    <div class="col-sm-4">
+        <a class="stat-card" href="{% url 'patients:notifications' %}?show=unread">
+            <span class="stat-icon"><i class="bi bi-bell" aria-hidden="true"></i></span>
+            <span class="ed-stat-value">{{ unread_notifications }}</span>
+            <span class="ed-stat-label">Unread notification{{ unread_notifications|pluralize }}</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="ed-card h-100" aria-labelledby="next-visits-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="next-visits-heading">Your next visits</h2>
+                <a class="small-link" href="{% url 'patients:appointments' %}">View all</a>
+            </div>
+            {% for appointment in next_visits %}
+                {% include "patients/_appointment_card.html" %}
+            {% empty %}
+                <div class="empty-inline">
+                    <i class="bi bi-calendar2" aria-hidden="true"></i>
+                    <p class="mb-2">You have no upcoming visits.</p>
+                    <a class="btn btn-ed-primary btn-sm" href="{% url 'patients:professionals' %}">Find a professional</a>
+                </div>
+            {% endfor %}
+        </section>
+    </div>
+    <div class="col-xl-4">
+        <div class="d-grid gap-3">
+            <a class="quick-action" href="{% url 'patients:find-healthcare' %}">
+                <span class="icon-tile"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
+                <span>
+                    <span class="quick-action-title">Find healthcare services</span>
+                    <span class="quick-action-text">Explore the care available at home.</span>
+                </span>
+                <i class="bi bi-arrow-right quick-action-arrow" aria-hidden="true"></i>
+            </a>
+            <a class="quick-action" href="{% url 'patients:professionals' %}">
+                <span class="icon-tile"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                <span>
+                    <span class="quick-action-title">Find a professional</span>
+                    <span class="quick-action-text">Search verified professionals near you.</span>
+                </span>
+                <i class="bi bi-arrow-right quick-action-arrow" aria-hidden="true"></i>
+            </a>
+            <a class="quick-action" href="{% url 'patients:appointments' %}">
+                <span class="icon-tile"><i class="bi bi-calendar2-heart" aria-hidden="true"></i></span>
+                <span>
+                    <span class="quick-action-title">View my appointments</span>
+                    <span class="quick-action-text">Check requests and upcoming visits.</span>
+                </span>
+                <i class="bi bi-arrow-right quick-action-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

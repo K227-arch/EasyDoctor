@@ -1,0 +1,181 @@
+/* ==========================================================================
+   EasyDoctor colours for the Django admin.
+   Colour only: it overrides the admin's own CSS variables, so the admin's
+   layout, sidebar, tables, forms and behaviour stay exactly as they are.
+   The palette matches FRONTEND/static/css/easydoctor.css.
+   ========================================================================== */
+
+/* Light theme (the default, and when "light" is chosen in the theme toggle) */
+html[data-theme="light"],
+:root {
+    --primary: #34465B;              /* slate blue: module captions, table headers */
+    --secondary: #182638;            /* midnight navy */
+    --accent: #B49A72;               /* champagne gold */
+    --primary-fg: #FFFFFF;
+
+    --body-fg: #182638;
+    --body-bg: #FFFFFF;
+    --body-quiet-color: #5A6677;
+    --body-medium-color: #34465B;
+    --body-loud-color: #111A27;
+
+    --header-color: #F2EDE4;
+    --header-branding-color: #B49A72;
+    --header-bg: #182638;
+    --header-link-color: #F2EDE4;
+
+    --breadcrumbs-fg: #D6CDBE;
+    --breadcrumbs-link-fg: #FFFFFF;
+    --breadcrumbs-bg: #34465B;
+
+    --link-fg: #34465B;
+    --link-hover-color: #182638;
+    --link-selected-fg: #7D6744;     /* gold-toned text that passes AA on white */
+
+    --hairline-color: #E6DFD3;
+    --border-color: #D8CFBF;
+
+    --error-fg: #9B2C2C;
+
+    --message-info-bg: #E6EAF0;
+    --message-success-bg: #E6F0EB;
+    --message-warning-bg: #F6EDDC;
+    --message-error-bg: #F6E4E2;
+    --message-debug-bg: #F2EDE4;
+
+    --darkened-bg: #F2EDE4;          /* warm ivory */
+    --selected-bg: #E2D5C0;
+    --selected-row: #EFE6D8;         /* faint champagne */
+
+    --button-fg: #FFFFFF;
+    --button-bg: #182638;
+    --button-hover-bg: #34465B;
+    --default-button-bg: #34465B;
+    --default-button-hover-bg: #182638;
+    --close-button-bg: #5A6677;
+    --close-button-hover-bg: #34465B;
+    --delete-button-bg: #9B2C2C;
+    --delete-button-hover-bg: #7E2323;
+
+    --object-tools-fg: #FFFFFF;
+    --object-tools-bg: #34465B;
+    --object-tools-hover-bg: #182638;
+}
+
+/* Dark theme: same identity, on a deep navy base */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --primary: #34465B;
+        --secondary: #182638;
+        --accent: #B49A72;
+        --primary-fg: #F2EDE4;
+
+        --body-fg: #E8E3DA;
+        --body-bg: #111A27;
+        --body-quiet-color: #A9B1BC;
+        --body-medium-color: #CBD1D9;
+        --body-loud-color: #FFFFFF;
+
+        --header-color: #F2EDE4;
+        --header-branding-color: #B49A72;
+        --header-bg: #0B121C;
+        --header-link-color: #F2EDE4;
+
+        --breadcrumbs-fg: #D6CDBE;
+        --breadcrumbs-link-fg: #FFFFFF;
+        --breadcrumbs-bg: #182638;
+
+        --link-fg: #D4C2A2;
+        --link-hover-color: #F2EDE4;
+        --link-selected-fg: #D4C2A2;
+
+        --hairline-color: #263547;
+        --border-color: #34465B;
+
+        --darkened-bg: #182638;
+        --selected-bg: #2B3B4F;
+        --selected-row: #2B3B4F;
+
+        --button-fg: #F2EDE4;
+        --button-bg: #34465B;
+        --button-hover-bg: #45596F;
+        --default-button-bg: #B49A72;
+        --default-button-hover-bg: #C4AD89;
+    --close-button-bg: #34465B;
+    --close-button-hover-bg: #45596F;
+
+    --error-fg: #E58A8A;
+    --message-info-bg: #24344A;
+    --message-success-bg: #1E4A3C;
+    --message-warning-bg: #4E3A16;
+    --message-error-bg: #5A2020;
+    --message-debug-bg: #2B3B4F;
+
+        --object-tools-bg: #34465B;
+        --object-tools-hover-bg: #45596F;
+    }
+}
+
+html[data-theme="dark"] {
+    --primary: #34465B;
+    --secondary: #182638;
+    --accent: #B49A72;
+    --primary-fg: #F2EDE4;
+
+    --body-fg: #E8E3DA;
+    --body-bg: #111A27;
+    --body-quiet-color: #A9B1BC;
+    --body-medium-color: #CBD1D9;
+    --body-loud-color: #FFFFFF;
+
+    --header-color: #F2EDE4;
+    --header-branding-color: #B49A72;
+    --header-bg: #0B121C;
+    --header-link-color: #F2EDE4;
+
+    --breadcrumbs-fg: #D6CDBE;
+    --breadcrumbs-link-fg: #FFFFFF;
+    --breadcrumbs-bg: #182638;
+
+    --link-fg: #D4C2A2;
+    --link-hover-color: #F2EDE4;
+    --link-selected-fg: #D4C2A2;
+
+    --hairline-color: #263547;
+    --border-color: #34465B;
+
+    --darkened-bg: #182638;
+    --selected-bg: #2B3B4F;
+    --selected-row: #2B3B4F;
+
+    --button-fg: #F2EDE4;
+    --button-bg: #34465B;
+    --button-hover-bg: #45596F;
+    --default-button-bg: #B49A72;
+    --default-button-hover-bg: #C4AD89;
+    --close-button-bg: #34465B;
+    --close-button-hover-bg: #45596F;
+
+    --error-fg: #E58A8A;
+    --message-info-bg: #24344A;
+    --message-success-bg: #1E4A3C;
+    --message-warning-bg: #4E3A16;
+    --message-error-bg: #5A2020;
+    --message-debug-bg: #2B3B4F;
+
+    --object-tools-bg: #34465B;
+    --object-tools-hover-bg: #45596F;
+}
+
+/* Default (Save) button text on gold in dark mode must stay navy for contrast */
+html[data-theme="dark"] .button.default,
+html[data-theme="dark"] input[type="submit"].default {
+    color: #182638;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .button.default,
+    :root:not([data-theme="light"]) input[type="submit"].default {
+        color: #182638;
+    }
+}

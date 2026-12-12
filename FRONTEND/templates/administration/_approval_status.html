@@ -1,0 +1,2 @@
+{# Status badge for a hospital or affiliation. status, label #}
+<span class="ed-status {% if status == 'approved' %}ed-status-success{% elif status == 'pending' %}ed-status-warning{% elif status == 'rejected' %}ed-status-danger{% endif %}">{{ label }}</span>
