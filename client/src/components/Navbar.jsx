@@ -1,17 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { hideCollapse, useCollapse } from '../hooks/bootstrap.js';
 import AppLink from './AppLink.jsx';
 import LogoutForm from './LogoutForm.jsx';
 
+/* The home page sections linked from the header. */
+const SECTIONS = [
+  { id: 'top', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'services', label: 'Services' },
+  { id: 'how-it-works', label: 'How It Works' },
+];
+
+/* On the home page, the id of the section in view (main.js initActiveSectionLinks). */
+function useActiveSection(enabled) {
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    setActive(null);
+    if (!enabled || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target.id); });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    SECTIONS.forEach(({ id }) => {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    });
+    return () => observer.disconnect();
+  }, [enabled]);
+  return active;
+}
+
 /*
  * The public site header, as partials/_navbar.html, with the main.js
- * behaviours it needs: a shadow once the page scrolls (initHeaderShadow)
- * and closing the mobile menu after a link is chosen (initMobileNavClose).
- * The landing page's section highlighting stays with the Django home page.
+ * behaviours it needs: a shadow once the page scrolls (initHeaderShadow),
+ * closing the mobile menu after a link is chosen (initMobileNavClose) and
+ * the home page's section highlighting.
  */
 export default function Navbar() {
   const { authenticated, user } = useAuth();
+  const { pathname } = useLocation();
+  const activeSection = useActiveSection(pathname === '/');
   const [scrolled, setScrolled] = useState(false);
   const menu = useRef(null);
   useCollapse(menu);
@@ -43,10 +72,12 @@ export default function Navbar() {
 
           <div className="collapse navbar-collapse" id="mainNav" ref={menu} onClick={closeMenuOnLink}>
             <ul className="navbar-nav mx-lg-auto gap-lg-1">
-              <li className="nav-item"><a className="nav-link" href="/#top" data-section="top">Home</a></li>
-              <li className="nav-item"><a className="nav-link" href="/#about" data-section="about">About</a></li>
-              <li className="nav-item"><a className="nav-link" href="/#services" data-section="services">Services</a></li>
-              <li className="nav-item"><a className="nav-link" href="/#how-it-works" data-section="how-it-works">How It Works</a></li>
+              {SECTIONS.map(({ id, label }) => (
+                <li className="nav-item" key={id}>
+                  <a className={`nav-link${activeSection === id ? ' active' : ''}`} href={`/#${id}`} data-section={id}
+                     aria-current={activeSection === id ? 'location' : undefined}>{label}</a>
+                </li>
+              ))}
             </ul>
             <div className="navbar-actions">
               {authenticated ? (

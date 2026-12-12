@@ -6,7 +6,11 @@
  * Keep this list in step with REACT_PAGES in BACKEND/config/spa.py.
  */
 export const REACT_PAGES = [
+  '/',
   '/accounts/login/',
+  '/patient/dashboard/',
+  '/patient/find-healthcare/',
+  '/patient/notifications/',
   '/patient/professionals/',
 ];
 

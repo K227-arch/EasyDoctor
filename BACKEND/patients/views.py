@@ -103,22 +103,32 @@ def _add_errors(form, error):
 # -- Overview -----------------------------------------------------------------
 
 
-@never_cache
-@patient_required
-def dashboard(request):
-    profile = _profile(request)
-    stats = {'upcoming': 0, 'pending': 0}
+def dashboard_overview(user, profile):
+    """
+    The overview's counts and next visits. Shared by the page below and the
+    JSON API (api.patient_views), so both count and list exactly the same.
+    """
+    stats = {'upcoming': 0, 'pending': 0, 'completed': 0}
     next_visits = []
     if profile is not None:
-        appointments = patient_appointments(request.user)
+        appointments = patient_appointments(user)
         stats = appointments.aggregate(
             upcoming=Count('pk', filter=Q(status=AppointmentStatus.ACCEPTED) & _not_started()),
             pending=Count('pk', filter=Q(status=AppointmentStatus.PENDING)),
+            completed=Count('pk', filter=Q(status=AppointmentStatus.COMPLETED)),
         )
         next_visits = list(
             appointments.active().filter(_not_started())
             .order_by('date', 'start_time')[:UPCOMING_ON_DASHBOARD]
         )
+    return stats, next_visits
+
+
+@never_cache
+@patient_required
+def dashboard(request):
+    profile = _profile(request)
+    stats, next_visits = dashboard_overview(request.user, profile)
     return _render(request, 'patients/dashboard.html', {
         'profile': profile,
         'stats': stats,

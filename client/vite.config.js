@@ -51,7 +51,7 @@ export default defineConfig(({ command }) => ({
       '/patient': pagesToDjango,
       '/professional': pagesToDjango,
       '/administration': pagesToDjango,
-      // The home page is still a Django page.
+      // The home page: React answers the page itself (see bypass above).
       '^/$': pagesToDjango,
     },
   },

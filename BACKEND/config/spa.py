@@ -20,7 +20,11 @@ from django.views.decorators.http import require_safe
 # URL paths (without the leading slash) of the pages migrated to React.
 # Keep this list in step with client/src/routes.js.
 REACT_PAGES = [
+    '',  # the home page
     'accounts/login/',
+    'patient/dashboard/',
+    'patient/find-healthcare/',
+    'patient/notifications/',
     'patient/professionals/',
 ]
 

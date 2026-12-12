@@ -4,9 +4,9 @@ import Navbar from '../components/Navbar.jsx';
 import BaseLayout from './BaseLayout.jsx';
 
 /* Public pages: base.html with the site header, messages and footer. */
-export default function PublicLayout({ title, children }) {
+export default function PublicLayout({ title, bodyClass, children }) {
   return (
-    <BaseLayout title={title} navbar={<Navbar />} footer={<Footer />}>
+    <BaseLayout title={title} bodyClass={bodyClass} navbar={<Navbar />} footer={<Footer />}>
       <PublicMessages />
       {children}
     </BaseLayout>

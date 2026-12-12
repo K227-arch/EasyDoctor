@@ -5,6 +5,7 @@ Each one reuses the code behind the matching patient page, so the business
 rules (who can be found, filters, name search, page size) are not repeated.
 """
 
+from django.core.paginator import Paginator
 from django.utils import dateformat
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -12,7 +13,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
-from patients.views import professional_search_results
+from notifications.services import unread_count, user_notifications
+from patients.models import PatientProfile
+from patients.views import NOTIFICATIONS_PER_PAGE, dashboard_overview, professional_search_results
 
 from .forms_schema import form_schema
 from .permissions import role_required
@@ -79,4 +82,95 @@ class ProfessionalSearchView(APIView):
             'filters_applied': result['filters_applied'],
             'active_filter_count': result['active_filter_count'],
             'filters_open': result['filters_open'],
+        })
+
+
+def visit_row(appointment):
+    """One upcoming visit on the overview (formatted as the old appointment card does)."""
+    professional = appointment.professional
+    return {
+        'id': appointment.pk,
+        'status': appointment.status,
+        'status_label': appointment.get_status_display(),
+        'service': appointment.service.name,
+        'professional': professional.user.get_full_name(),
+        'professional_title': professional.get_professional_title_display(),
+        'date': appointment.date.isoformat(),
+        'day': dateformat.format(appointment.date, 'd'),
+        'month': dateformat.format(appointment.date, 'M'),
+        'when': dateformat.format(appointment.date, 'D j M'),
+        'start_time': dateformat.time_format(appointment.start_time, 'H:i'),
+        'end_time': dateformat.time_format(appointment.end_time, 'H:i'),
+        'location': ', '.join(part for part in (appointment.address, appointment.district) if part),
+    }
+
+
+@method_decorator(never_cache, name='dispatch')
+class DashboardView(APIView):
+    """
+    GET: what /patient/dashboard/ shows, from the same code as the old page:
+    the visit counts (upcoming, pending, completed), the next visits, and
+    whether the patient still has to complete their profile.
+    """
+
+    permission_classes = [PatientOnly]
+
+    def get(self, request):
+        profile = PatientProfile.objects.filter(user=request.user).first()
+        stats, next_visits = dashboard_overview(request.user, profile)
+        return Response({
+            'has_profile': profile is not None,
+            'stats': stats,
+            'next_visits': [visit_row(a) for a in next_visits],
+        })
+
+
+def notification_item(notification):
+    """One notification, with the appointment details its summary line shows."""
+    appointment = notification.appointment
+    return {
+        'id': notification.pk,
+        'type': notification.notification_type,
+        'title': notification.title,
+        'message': notification.message,
+        'is_read': notification.is_read,
+        'created_at': notification.created_at.isoformat(),
+        'appointment': {
+            'id': appointment.pk,
+            'status': appointment.status,
+            'professional': appointment.professional.user.get_full_name(),
+            'service': appointment.service.name,
+            'when': f"{dateformat.format(appointment.date, 'D j M')}, "
+                    f"{dateformat.time_format(appointment.start_time, 'H:i')}",
+        } if appointment else None,
+    }
+
+
+@method_decorator(never_cache, name='dispatch')
+class NotificationsView(APIView):
+    """
+    GET with the same query string as /patient/notifications/ (show=unread,
+    page): the patient's own notifications, newest first, 20 a page, as the
+    old page. Marking as read stays with the page's existing POST endpoints.
+    """
+
+    permission_classes = [PatientOnly]
+
+    def get(self, request):
+        show_unread = request.GET.get('show') == 'unread'
+        listed = user_notifications(request.user, unread_only=show_unread).select_related(
+            'appointment__service', 'appointment__professional__user',
+        )
+        page = Paginator(listed, NOTIFICATIONS_PER_PAGE).get_page(request.GET.get('page'))
+        return Response({
+            'show_unread': show_unread,
+            'unread_count': unread_count(request.user),
+            'page': {
+                'count': page.paginator.count,
+                'number': page.number,
+                'num_pages': page.paginator.num_pages,
+                'previous_page_number': page.previous_page_number() if page.has_previous() else None,
+                'next_page_number': page.next_page_number() if page.has_next() else None,
+                'results': [notification_item(n) for n in page.object_list],
+            },
         })
