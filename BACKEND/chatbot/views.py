@@ -3,7 +3,6 @@ import logging
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
 from .engine import get_response
@@ -13,7 +12,6 @@ logger = logging.getLogger(__name__)
 
 @login_required
 @require_POST
-@csrf_protect
 def chat_view(request):
     """Accept a JSON message and return a navigation answer immediately."""
     try:

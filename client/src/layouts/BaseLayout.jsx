@@ -1,3 +1,4 @@
+import Chatbot from '../components/Chatbot.jsx';
 import ComingSoonToast from '../components/ComingSoonToast.jsx';
 import useDocumentTitle, { useBodyClass } from '../hooks/useDocumentTitle.js';
 
@@ -16,6 +17,7 @@ export default function BaseLayout({ title, bodyClass, navbar = null, footer = n
       <main id="main-content">{children}</main>
       {footer}
       <ComingSoonToast />
+      <Chatbot />
     </>
   );
 }

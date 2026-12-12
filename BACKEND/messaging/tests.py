@@ -236,3 +236,14 @@ class AppointmentCardLinkTests(ChatTestCase):
         self.as_professional()
         self.assertContains(self.client.get('/professional/appointments/?status=accepted'),
                             f'/professional/appointments/{self.appointment.pk}/chat/')
+
+    def test_react_appointments_api_has_the_chat_link(self):
+        def chat():
+            items = self.client.get('/api/patient/appointments/').json()['appointments']
+            return next(a for a in items if a['id'] == self.appointment.pk)['chat']
+        self.assertIsNone(chat())
+        self.accept()
+        self.as_professional()
+        self.send('See you at 9')
+        self.as_patient()
+        self.assertEqual(chat(), {'url': f'/patient/appointments/{self.appointment.pk}/chat/', 'unread': 1})

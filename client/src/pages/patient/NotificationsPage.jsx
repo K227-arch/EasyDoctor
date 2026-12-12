@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, ApiError, getCookie, loginUrl } from '../../api/client.js';
+import { api, ApiError, loginUrl, postToPage } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
 import ForbiddenPage from '../ForbiddenPage.jsx';
 
@@ -23,23 +24,6 @@ const TYPES = {
   new_message: { title: 'New message', icon: 'bi-chat-dots', tone: 'navy' },
 };
 const FALLBACK_TYPE = { icon: 'bi-bell', tone: 'navy' };
-
-/*
- * The page's existing Django POST endpoints (mark one / mark all as read),
- * with the CSRF token as a header. They answer with a redirect, which is
- * not followed: only the change matters here.
- */
-async function postToPage(url, fields = {}) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(fields),
-    credentials: 'same-origin',
-    redirect: 'manual',
-    keepalive: true, // finishes even when the row then opens another page
-  });
-  if (!response.ok && response.type !== 'opaqueredirect') throw new Error(`Request failed (${response.status})`);
-}
 
 const MONTH_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const MONTH_DAY_YEAR = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -157,6 +141,7 @@ function Pagination({ page, search }) {
  */
 export default function NotificationsPage() {
   const { refresh } = useAuth();
+  const { t } = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -220,20 +205,20 @@ export default function NotificationsPage() {
   }
 
   return (
-    <PatientLayout active="notifications" title="Notifications | EasyDoctor" pageTitle="Notifications">
-      <h1 className="visually-hidden">Notifications</h1>
+    <PatientLayout active="notifications" title="Notifications | EasyDoctor" pageTitle={t('Notifications')}>
+      <h1 className="visually-hidden">{t('Notifications')}</h1>
       {data && (
         <>
           <div className="notif-toolbar">
             <nav className="segmented" aria-label="Filter notifications">
-              <Link className={`segmented-item${showUnread ? '' : ' active'}`} to={PAGE_URL} aria-current={showUnread ? undefined : 'page'}>All</Link>
+              <Link className={`segmented-item${showUnread ? '' : ' active'}`} to={PAGE_URL} aria-current={showUnread ? undefined : 'page'}>{t('All')}</Link>
               <Link className={`segmented-item${showUnread ? ' active' : ''}`} to={`${PAGE_URL}?show=unread`} aria-current={showUnread ? 'page' : undefined}>
-                Unread <span className="segmented-count">{data.unread_count}</span>
+                {t('Unread')} <span className="segmented-count">{data.unread_count}</span>
               </Link>
             </nav>
             {data.unread_count > 0 && (
               <button type="button" className="btn btn-link btn-sm notif-mark-all" onClick={markAllRead}>
-                <i className="bi bi-check2-all" aria-hidden="true"></i> Mark all as read
+                <i className="bi bi-check2-all" aria-hidden="true"></i> {t('Mark all as read')}
               </button>
             )}
           </div>

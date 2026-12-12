@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../api/client.js';
 import CategoryMedia from '../components/CategoryMedia.jsx';
-import HeroSlideshow from '../components/HeroSlideshow.jsx';
+import HeroCarousel from '../components/HeroCarousel.jsx';
 import Reveal from '../components/Reveal.jsx';
 import PublicLayout from '../layouts/PublicLayout.jsx';
 
@@ -79,42 +79,50 @@ export default function HomePage() {
   }, [categories]);
 
   return (
-    <PublicLayout title="EasyDoctor | Trusted Home Healthcare in Uganda" bodyClass="page-home">
+    <PublicLayout title="EasyDoctor | Trusted Home Healthcare in Uganda" bodyClass="page-home" floatingNavbar>
       {/* ---------------------------------------------------------- Hero */}
-      <section className="hero" id="top" aria-labelledby="hero-heading">
-        <div className="container">
-          <div className="row align-items-center g-5">
-            <div className="col-lg-6">
-              <span className="eyebrow"><i className="bi bi-house-heart" aria-hidden="true"></i> Home healthcare in Uganda</span>
-              <h1 id="hero-heading" className="hero-title">
-                Find Trusted Care.<br />
-                <span className="text-forest">Connect with Professionals.</span>
-              </h1>
-              <p className="hero-lead">
-                Access trusted healthcare professionals who bring quality healthcare
-                services to your home.
-              </p>
-              <div className="hero-actions">
-                <a className="btn btn-ed-primary btn-lg" href={REGISTER_URL}>Get Started <i className="bi bi-arrow-right" aria-hidden="true"></i></a>
-                <a className="btn btn-ed-outline btn-lg" href="#services">Explore Services</a>
+      <HeroCarousel id="top" labelledBy="hero-heading">
+        {(caption) => (
+          <div className="container hero-content">
+            <div className="row">
+              <div className="col-lg-7 col-xl-6">
+                <span className="eyebrow"><i className="bi bi-house-heart" aria-hidden="true"></i> Home healthcare in Uganda</span>
+                <h1 id="hero-heading" className="hero-title">
+                  Find Trusted Care.<br />
+                  <span className="text-forest">Connect with Professionals.</span>
+                </h1>
+                <p className="hero-lead">
+                  Access trusted healthcare professionals who bring quality healthcare
+                  services to your home.
+                </p>
+                <div className="hero-actions">
+                  <a className="btn btn-ed-primary btn-lg" href={REGISTER_URL}>Get Started <i className="bi bi-arrow-right" aria-hidden="true"></i></a>
+                  <a className="btn btn-ed-outline-light btn-lg" href="#services">Explore Services</a>
+                </div>
+                <p key={caption.key} className="hero-caption">
+                  <i className="bi bi-house-heart" aria-hidden="true"></i> {`${caption.title} · ${caption.text}`}
+                </p>
               </div>
-              <ul className="hero-points">
-                <li><i className="bi bi-patch-check-fill" aria-hidden="true"></i> Verified professionals</li>
-                <li><i className="bi bi-calendar2-check-fill" aria-hidden="true"></i> Visits at a time that suits you</li>
-                <li><i className="bi bi-house-check-fill" aria-hidden="true"></i> Care in your own home</li>
-              </ul>
-            </div>
-            <div className="col-lg-6">
-              <HeroSlideshow />
             </div>
           </div>
+        )}
+      </HeroCarousel>
+
+      {/* The hero's feature ticks, in a slim row below it */}
+      <section className="hero-ticks" aria-label="Why EasyDoctor">
+        <div className="container">
+          <ul className="hero-points">
+            <li><i className="bi bi-patch-check-fill" aria-hidden="true"></i> Verified professionals</li>
+            <li><i className="bi bi-calendar2-check-fill" aria-hidden="true"></i> Visits at a time that suits you</li>
+            <li><i className="bi bi-house-check-fill" aria-hidden="true"></i> Care in your own home</li>
+          </ul>
         </div>
       </section>
 
       {/* --------------------------------------------------------- About */}
       <section className="section section-light" id="about" aria-labelledby="about-heading">
         <div className="container">
-          <div className="row align-items-center g-5">
+          <div className="row align-items-center g-4 g-lg-5">
             <Reveal className="col-lg-5">
               <span className="eyebrow">About EasyDoctor</span>
               <h2 id="about-heading" className="section-title">Quality healthcare, brought to your door</h2>

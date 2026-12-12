@@ -58,11 +58,10 @@ _KB = [
         [r'language', r'translate', r'luganda', r'acholi', r'lugbara', r'runyankole', r'ateso'],
         (
             "To change the app language:\n"
-            "1. Go to your **Profile** page.\n"
-            "2. Scroll to the **Language preference** section.\n"
+            "1. Click your name in the top-right corner.\n"
+            "2. Find the **Language preference** dropdown in the menu.\n"
             "3. Choose from English, Luganda, Acholi, Lugbara, Runyankole, or Ateso.\n"
-            "4. Click **Save language**.\n"
-            "The dashboard and navigation will switch to your chosen language."
+            "The dashboard and navigation will switch to your chosen language immediately."
         ),
     ),
     # --- Password ---

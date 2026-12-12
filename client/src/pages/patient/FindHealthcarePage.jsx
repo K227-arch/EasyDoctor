@@ -1,34 +1,62 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client.js';
+import { categoryPhoto } from '../../assets/images/index.js';
 import AppLink from '../../components/AppLink.jsx';
-import CategoryMedia from '../../components/CategoryMedia.jsx';
+import Picture from '../../components/Picture.jsx';
 import Reveal from '../../components/Reveal.jsx';
+import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
 
-/* One category card, as in patients/find_healthcare.html, with its photo when it has one. */
+// Services shown before "Show more", to keep the cards compact.
+const SERVICES_SHOWN = 3;
+
+/*
+ * One category: its photo fills the whole card, with a navy gradient that
+ * deepens behind the text so it stays readable. A category without a photo
+ * gets the same card on a navy background with its icon.
+ */
 function CategoryCard({ category }) {
+  const photo = categoryPhoto(category.name);
+  const [expanded, setExpanded] = useState(false);
+  const hidden = Math.max(0, category.services.length - SERVICES_SHOWN);
+  const services = expanded ? category.services : category.services.slice(0, SERVICES_SHOWN);
+  const listId = `category-${category.id}-services`;
   return (
-    <article className="ed-card service-card h-100 d-flex flex-column" id={`category-${category.id}`}>
-      <CategoryMedia category={category} />
-      <h2 className="card-title-ed">{category.name}</h2>
-      {category.description && <p className="service-description">{category.description}</p>}
-      {category.services.length ? (
-        <>
-          <p className="service-explore-label">Explore services</p>
-          <ul className="service-links">
-            {category.services.map((service) => (
-              <li key={service.id}>
-                <AppLink href={`/patient/professionals/?service=${service.id}`}>
-                  <span>{service.name}</span>
-                  <i className="bi bi-arrow-right" aria-hidden="true"></i>
-                </AppLink>
-              </li>
-            ))}
-          </ul>
-        </>
+    <article className={`care-card${photo ? ' has-photo' : ''}`} id={`category-${category.id}`}>
+      {photo ? (
+        <Picture photo={photo} className="care-card-photo" loading="lazy" style={{ objectPosition: photo.position }} />
       ) : (
-        <p className="text-muted-ed mb-0">No services are offered in this category yet.</p>
+        <i className={`bi ${category.icon} care-card-watermark`} aria-hidden="true"></i>
       )}
+      <div className="care-card-body">
+        {!photo && <span className="icon-tile care-card-icon"><i className={`bi ${category.icon}`} aria-hidden="true"></i></span>}
+        <h2 className="care-card-title">{category.name}</h2>
+        {category.description && <p className="care-card-text">{category.description}</p>}
+        {category.services.length ? (
+          <>
+            <p className="care-card-label">Explore services</p>
+            <ul className="care-card-links" id={listId}>
+              {services.map((service) => (
+                <li key={service.id}>
+                  <AppLink href={`/patient/professionals/?service=${service.id}`}>
+                    <span>{service.name}</span>
+                    <i className="bi bi-arrow-right" aria-hidden="true"></i>
+                  </AppLink>
+                </li>
+              ))}
+            </ul>
+            {hidden > 0 && (
+              <button type="button" className="care-card-more" aria-expanded={expanded} aria-controls={listId}
+                      onClick={() => setExpanded((value) => !value)}>
+                {expanded ? 'Show fewer' : `Show ${hidden} more`}
+                <i className={`bi ${expanded ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true"></i>
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="care-card-text mb-0">No services are offered in this category yet.</p>
+        )}
+      </div>
     </article>
   );
 }
@@ -39,6 +67,7 @@ function CategoryCard({ category }) {
  */
 export default function FindHealthcarePage() {
   const [categories, setCategories] = useState(null);
+  const { t } = useT();
 
   useEffect(() => {
     let current = true;
@@ -52,14 +81,16 @@ export default function FindHealthcarePage() {
     <PatientLayout
       active="services"
       title="Find Healthcare | EasyDoctor"
-      pageTitle="Find Healthcare"
-      heading="Home healthcare services"
+      pageTitle={t('Find Healthcare')}
+      heading={t('Home healthcare services')}
       intro={<p className="app-page-intro">Choose the care you need to see the verified professionals who offer it.</p>}
     >
+      {/* pattern-page: the slowly moving background pattern (easydoctor.css) */}
+      <div className="pattern-page" aria-hidden="true"></div>
       {categories !== null && (categories.length ? (
-        <div className="row g-4">
+        <div className="row g-3 g-lg-4">
           {categories.map((category, index) => (
-            <Reveal key={category.id} className="col-md-6 col-xxl-4" delay={(index % 3) * 90}>
+            <Reveal key={category.id} variant="slide" className="col-sm-6 col-xl-4 col-xxl-3" delay={(index % 4) * 80}>
               <CategoryCard category={category} />
             </Reveal>
           ))}

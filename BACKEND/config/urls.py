@@ -35,9 +35,10 @@ urlpatterns = [
     path('messaging/', include('messaging.urls')),
     # Read-only JSON search for patients (no frontend pages yet).
     path('api/discovery/', include('discovery.urls')),
-    path('chatbot/', include('chatbot.urls', namespace='chatbot')),
     # JSON API for the React frontend (client/), session login + CSRF.
     path('api/', include('api.urls')),
+    # Chatbot endpoint.
+    path('chatbot/', include('chatbot.urls')),
 ]
 
 # Serve uploaded media from the dev server only (does nothing when DEBUG is off).

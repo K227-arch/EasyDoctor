@@ -22,6 +22,7 @@ from django.views.decorators.http import require_safe
 REACT_PAGES = [
     '',  # the home page
     'accounts/login/',
+    'patient/appointments/',
     'patient/dashboard/',
     'patient/find-healthcare/',
     'patient/notifications/',

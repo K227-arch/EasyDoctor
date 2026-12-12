@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 import BookingPaymentPage from './pages/patient/BookingPaymentPage.jsx';
+import AppointmentsPage from './pages/patient/AppointmentsPage.jsx';
 import FindHealthcarePage from './pages/patient/FindHealthcarePage.jsx';
 import NotificationsPage from './pages/patient/NotificationsPage.jsx';
 import PatientDashboardPage from './pages/patient/PatientDashboardPage.jsx';
@@ -26,6 +27,10 @@ export default function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/accounts/login/" element={<LoginPage />} />
+      <Route
+        path="/patient/appointments/"
+        element={<ProtectedRoute role={ROLES.PATIENT}><AppointmentsPage /></ProtectedRoute>}
+      />
       <Route
         path="/patient/dashboard/"
         element={<ProtectedRoute role={ROLES.PATIENT}><PatientDashboardPage /></ProtectedRoute>}

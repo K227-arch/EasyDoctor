@@ -2,9 +2,11 @@ import { useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import AppLink from '../components/AppLink.jsx';
+import LanguagePicker from '../components/LanguagePicker.jsx';
 import { InlineMessages } from '../components/Messages.jsx';
 import LogoutForm from '../components/LogoutForm.jsx';
 import { useDropdown, useOffcanvas } from '../hooks/bootstrap.js';
+import { useT } from '../i18n/TranslationContext.jsx';
 import BaseLayout from './BaseLayout.jsx';
 
 /*
@@ -22,6 +24,7 @@ export default function AppShell({
   sidebarLabel = 'Dashboard', sidebarNav, notificationsUrl, topbarButton = null, accountAvatar = null, accountLinks,
 }) {
   const { user, shell } = useAuth();
+  const { t } = useT();
   const location = useLocation();
   const sidebar = useRef(null);
   const accountToggle = useRef(null);
@@ -42,15 +45,15 @@ export default function AppShell({
               <span>EasyDoctor</span>
             </a>
             <button type="button" className="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas"
-                    data-bs-target="#appSidebar" aria-label="Close menu"></button>
+                    data-bs-target="#appSidebar" aria-label={t('Close menu')}></button>
           </div>
           <nav className="app-nav" aria-label={sidebarLabel}>
             {sidebarNav}
           </nav>
           <div className="app-sidebar-footer">
-            <a className="app-nav-link" href="/"><i className="bi bi-house" aria-hidden="true"></i> EasyDoctor website</a>
+            <a className="app-nav-link" href="/"><i className="bi bi-house" aria-hidden="true"></i> {t('EasyDoctor website')}</a>
             <LogoutForm>
-              <button type="submit" className="app-nav-link"><i className="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button>
+              <button type="submit" className="app-nav-link"><i className="bi bi-box-arrow-right" aria-hidden="true"></i> {t('Log out')}</button>
             </LogoutForm>
           </div>
         </aside>
@@ -58,14 +61,14 @@ export default function AppShell({
         <div className="app-main">
           <header className="app-topbar">
             <button className="app-menu-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
-                    aria-controls="appSidebar" aria-label="Open menu">
+                    aria-controls="appSidebar" aria-label={t('Open menu')}>
               <i className="bi bi-list" aria-hidden="true"></i>
             </button>
             <div className="app-topbar-title">{pageTitle}</div>
             <div className="app-topbar-actions">
               {topbarButton || (
                 <a className="app-icon-button" href={notificationsUrl}
-                   aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+                   aria-label={`${t('Notifications')}${unread ? `, ${unread} unread` : ''}`}>
                   <i className="bi bi-bell" aria-hidden="true"></i>
                   {unread ? <span className="app-icon-badge" aria-hidden="true">{unread}</span> : null}
                 </a>
@@ -79,11 +82,13 @@ export default function AppShell({
                 <ul className="dropdown-menu dropdown-menu-end">
                   <li><span className="dropdown-item-text"><strong>{user.full_name}</strong><br /><small className="text-muted-ed">{user.email}</small></span></li>
                   <li><hr className="dropdown-divider" /></li>
+                  <li><span className="dropdown-item-text"><LanguagePicker /></span></li>
+                  <li><hr className="dropdown-divider" /></li>
                   {accountLinks}
                   <li><hr className="dropdown-divider" /></li>
                   <li>
                     <LogoutForm>
-                      <button type="submit" className="dropdown-item"><i className="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log out</button>
+                      <button type="submit" className="dropdown-item"><i className="bi bi-box-arrow-right me-2" aria-hidden="true"></i>{t('Log out')}</button>
                     </LogoutForm>
                   </li>
                 </ul>

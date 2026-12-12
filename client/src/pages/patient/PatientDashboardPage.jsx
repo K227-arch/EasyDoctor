@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiError, loginUrl } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import AppLink from '../../components/AppLink.jsx';
+import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
 import ForbiddenPage from '../ForbiddenPage.jsx';
 
@@ -24,21 +25,23 @@ const STATS = [
 ];
 
 function BookButton({ small = false, className = '' }) {
+  const { t } = useT();
   return (
     <AppLink className={`btn btn-ed-primary${small ? ' btn-sm' : ''} ${className}`.trim()} href={BOOK_URL}>
-      <i className="bi bi-plus-lg" aria-hidden="true"></i> Book a home visit
+      <i className="bi bi-plus-lg" aria-hidden="true"></i> {t('Book a home visit')}
     </AppLink>
   );
 }
 
 /* One white card with the three counts, each opening My Appointments filtered by that status. */
 function StatsStrip({ stats }) {
+  const { t } = useT();
   return (
     <nav className="ed-card stats-strip" aria-label="Your visits">
       {STATS.map(({ key, label, status }) => (
         <AppLink key={key} className="stats-strip-item" href={`${APPOINTMENTS_URL}?status=${status}`}>
           <span className="stats-strip-value">{stats[key]}</span>
-          <span className="stats-strip-label">{label}</span>
+          <span className="stats-strip-label">{t(label)}</span>
         </AppLink>
       ))}
     </nav>
@@ -68,11 +71,12 @@ function VisitRow({ visit: v }) {
 }
 
 function UpcomingVisits({ visits }) {
+  const { t } = useT();
   return (
     <section className="ed-card upcoming-visits" aria-labelledby="upcoming-visits-heading">
       <div className="card-heading">
-        <h2 className="card-title-ed mb-0" id="upcoming-visits-heading">Upcoming visits</h2>
-        {visits.length > 0 && <AppLink className="small-link" href={APPOINTMENTS_URL}>View all</AppLink>}
+        <h2 className="card-title-ed mb-0" id="upcoming-visits-heading">{t('Upcoming visits')}</h2>
+        {visits.length > 0 && <AppLink className="small-link" href={APPOINTMENTS_URL}>{t('View all')}</AppLink>}
       </div>
       {visits.length ? (
         <ul className="visit-list">
@@ -81,7 +85,7 @@ function UpcomingVisits({ visits }) {
       ) : (
         <div className="empty-inline">
           <i className="bi bi-calendar2" aria-hidden="true"></i>
-          <p className="mb-3">No upcoming visits</p>
+          <p className="mb-3">{t('No upcoming visits')}</p>
           <BookButton small />
         </div>
       )}

@@ -1,4 +1,5 @@
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useT } from '../i18n/TranslationContext.jsx';
 import AppShell, { NavLink } from './AppShell.jsx';
 
 /*
@@ -7,6 +8,7 @@ import AppShell, { NavLink } from './AppShell.jsx';
  */
 export default function PatientLayout({ active, ...page }) {
   const { shell } = useAuth();
+  const { t } = useT();
   const nav = (key, href, icon, label, badge, badgeLabel) => (
     <NavLink href={href} icon={icon} label={label} active={active === key} badge={badge} badgeLabel={badgeLabel} />
   );
@@ -17,18 +19,18 @@ export default function PatientLayout({ active, ...page }) {
       notificationsUrl="/patient/notifications/"
       sidebarNav={(
         <>
-          {nav('overview', '/patient/dashboard/', 'bi-grid', 'Overview')}
-          {nav('services', '/patient/find-healthcare/', 'bi-heart-pulse', 'Find Healthcare')}
-          {nav('professionals', '/patient/professionals/', 'bi-person-badge', 'Find Professionals')}
-          {nav('appointments', '/patient/appointments/', 'bi-calendar2-heart', 'My Appointments')}
-          {nav('notifications', '/patient/notifications/', 'bi-bell', 'Notifications', shell.unread_notifications, 'unread')}
-          {nav('profile', '/patient/profile/', 'bi-person-circle', 'My Profile')}
+          {nav('overview', '/patient/dashboard/', 'bi-grid', t('Overview'))}
+          {nav('services', '/patient/find-healthcare/', 'bi-heart-pulse', t('Find Healthcare'))}
+          {nav('professionals', '/patient/professionals/', 'bi-person-badge', t('Find Professionals'))}
+          {nav('appointments', '/patient/appointments/', 'bi-calendar2-heart', t('My Appointments'))}
+          {nav('notifications', '/patient/notifications/', 'bi-bell', t('Notifications'), shell.unread_notifications, 'unread')}
+          {nav('profile', '/patient/profile/', 'bi-person-circle', t('My Profile'))}
         </>
       )}
       accountLinks={(
         <>
-          <li><a className="dropdown-item" href="/patient/profile/"><i className="bi bi-person-circle me-2" aria-hidden="true"></i>My profile</a></li>
-          <li><a className="dropdown-item" href="/patient/profile/password/"><i className="bi bi-shield-lock me-2" aria-hidden="true"></i>Change password</a></li>
+          <li><a className="dropdown-item" href="/patient/profile/"><i className="bi bi-person-circle me-2" aria-hidden="true"></i>{t('My Profile')}</a></li>
+          <li><a className="dropdown-item" href="/patient/profile/password/"><i className="bi bi-shield-lock me-2" aria-hidden="true"></i>{t('Change password')}</a></li>
         </>
       )}
     />

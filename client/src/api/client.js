@@ -58,6 +58,24 @@ export async function apiForm(path, formData) {
   return data;
 }
 
+/*
+ * POST to one of the Django pages' own form endpoints (e.g. mark a
+ * notification read, cancel an appointment), with the CSRF token as a
+ * header. They answer with a redirect, which is not followed: only the
+ * change matters. keepalive lets it finish when the page is then left.
+ */
+export async function postToPage(url, fields = {}) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(fields),
+    credentials: 'same-origin',
+    redirect: 'manual',
+    keepalive: true,
+  });
+  if (!response.ok && response.type !== 'opaqueredirect') throw new ApiError(response.status, null);
+}
+
 /* Where Django's login_required would send a visitor who is not signed in. */
 export function loginUrl(next) {
   return `/accounts/login/?next=${encodeURIComponent(next)}`;
