@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import AppLink from '../components/AppLink.jsx';
+import LanguagePicker from '../components/LanguagePicker.jsx';
 import { InlineMessages } from '../components/Messages.jsx';
 import LogoutForm from '../components/LogoutForm.jsx';
 import { useDropdown, useOffcanvas } from '../hooks/bootstrap.js';
@@ -80,6 +81,8 @@ export default function AppShell({
                 </button>
                 <ul className="dropdown-menu dropdown-menu-end">
                   <li><span className="dropdown-item-text"><strong>{user.full_name}</strong><br /><small className="text-muted-ed">{user.email}</small></span></li>
+                  <li><hr className="dropdown-divider" /></li>
+                  <li><span className="dropdown-item-text"><LanguagePicker /></span></li>
                   <li><hr className="dropdown-divider" /></li>
                   {accountLinks}
                   <li><hr className="dropdown-divider" /></li>
