@@ -1,4 +1,5 @@
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useT } from '../i18n/TranslationContext.jsx';
 import AppShell, { NavLink } from './AppShell.jsx';
 
 /*
@@ -9,6 +10,7 @@ import AppShell, { NavLink } from './AppShell.jsx';
  */
 export default function AdminLayout({ active, ...page }) {
   const { user, shell } = useAuth();
+  const { t } = useT();
   const sections = shell.sections || {};
   const badges = shell.badges || {};
   const nav = (key, href, icon, label, badge, badgeLabel) => (
@@ -25,22 +27,22 @@ export default function AdminLayout({ active, ...page }) {
       )}
       sidebarNav={(
         <>
-          <span className="app-nav-heading">Administration</span>
-          {nav('overview', '/administration/', 'bi-grid', 'Overview')}
-          {sections.users && nav('users', '/administration/users/', 'bi-people', 'Users')}
-          {sections.verification && nav('verification', '/administration/verification/', 'bi-patch-check', 'Verification', badges.verification, 'awaiting')}
-          {sections.hospitals && nav('hospitals', '/administration/hospitals/', 'bi-hospital', 'Hospitals')}
-          {sections.affiliations && nav('affiliations', '/administration/affiliations/', 'bi-diagram-3', 'Affiliations')}
-          {sections.services && nav('services', '/administration/services/', 'bi-heart-pulse', 'Services')}
-          {sections.appointments && nav('appointments', '/administration/appointments/', 'bi-calendar2-heart', 'Appointments', badges.appointments, 'pending')}
-          {sections.notifications && nav('notifications', '/administration/notifications/', 'bi-bell', 'Notifications')}
-          {nav('reports', '/administration/reports/', 'bi-bar-chart-line', 'Reports')}
+          <span className="app-nav-heading">{t('Administration')}</span>
+          {nav('overview', '/administration/', 'bi-grid', t('Overview'))}
+          {sections.users && nav('users', '/administration/users/', 'bi-people', t('Users'))}
+          {sections.verification && nav('verification', '/administration/verification/', 'bi-patch-check', t('Verification'), badges.verification, 'awaiting')}
+          {sections.hospitals && nav('hospitals', '/administration/hospitals/', 'bi-hospital', t('Hospitals'))}
+          {sections.affiliations && nav('affiliations', '/administration/affiliations/', 'bi-diagram-3', t('Affiliations'))}
+          {sections.services && nav('services', '/administration/services/', 'bi-heart-pulse', t('Services'))}
+          {sections.appointments && nav('appointments', '/administration/appointments/', 'bi-calendar2-heart', t('Appointments'), badges.appointments, 'pending')}
+          {sections.notifications && nav('notifications', '/administration/notifications/', 'bi-bell', t('Notifications'))}
+          {nav('reports', '/administration/reports/', 'bi-bar-chart-line', t('Reports'))}
         </>
       )}
       accountLinks={(
         <>
           <li><span className="dropdown-item-text small text-muted-ed"><i className="bi bi-shield-check me-2" aria-hidden="true"></i>Administrator{user.is_superuser ? ' (superuser)' : ''}</span></li>
-          <li><a className="dropdown-item" href="/admin/password_change/"><i className="bi bi-shield-lock me-2" aria-hidden="true"></i>Change password</a></li>
+          <li><a className="dropdown-item" href="/admin/password_change/"><i className="bi bi-shield-lock me-2" aria-hidden="true"></i>{t('Change password')}</a></li>
           <li><a className="dropdown-item" href="/admin/"><i className="bi bi-gear me-2" aria-hidden="true"></i>Django admin</a></li>
         </>
       )}

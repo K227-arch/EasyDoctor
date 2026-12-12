@@ -4,6 +4,7 @@ import { categoryPhoto } from '../../assets/images/index.js';
 import AppLink from '../../components/AppLink.jsx';
 import Picture from '../../components/Picture.jsx';
 import Reveal from '../../components/Reveal.jsx';
+import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
 
 // Services shown before "Show more", to keep the cards compact.
@@ -66,6 +67,7 @@ function CategoryCard({ category }) {
  */
 export default function FindHealthcarePage() {
   const [categories, setCategories] = useState(null);
+  const { t } = useT();
 
   useEffect(() => {
     let current = true;
@@ -79,8 +81,8 @@ export default function FindHealthcarePage() {
     <PatientLayout
       active="services"
       title="Find Healthcare | EasyDoctor"
-      pageTitle="Find Healthcare"
-      heading="Home healthcare services"
+      pageTitle={t('Find Healthcare')}
+      heading={t('Home healthcare services')}
       intro={<p className="app-page-intro">Choose the care you need to see the verified professionals who offer it.</p>}
     >
       {/* pattern-page: the slowly moving background pattern (easydoctor.css) */}

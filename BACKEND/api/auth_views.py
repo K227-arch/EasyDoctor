@@ -76,6 +76,7 @@ def user_data(user):
         'is_staff': user.is_staff,
         'is_superuser': user.is_superuser,
         'dashboard_url': str(dashboard_url_for(user) or '') or None,
+        'preferred_language': user.preferred_language,
     }
 
 

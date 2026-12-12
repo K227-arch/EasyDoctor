@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError, loginUrl, postToPage } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
 import ForbiddenPage from '../ForbiddenPage.jsx';
 
@@ -136,6 +137,7 @@ function Pagination({ page, search }) {
  */
 export default function NotificationsPage() {
   const { refresh } = useAuth();
+  const { t } = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -199,20 +201,20 @@ export default function NotificationsPage() {
   }
 
   return (
-    <PatientLayout active="notifications" title="Notifications | EasyDoctor" pageTitle="Notifications">
-      <h1 className="visually-hidden">Notifications</h1>
+    <PatientLayout active="notifications" title="Notifications | EasyDoctor" pageTitle={t('Notifications')}>
+      <h1 className="visually-hidden">{t('Notifications')}</h1>
       {data && (
         <>
           <div className="notif-toolbar">
             <nav className="segmented" aria-label="Filter notifications">
-              <Link className={`segmented-item${showUnread ? '' : ' active'}`} to={PAGE_URL} aria-current={showUnread ? undefined : 'page'}>All</Link>
+              <Link className={`segmented-item${showUnread ? '' : ' active'}`} to={PAGE_URL} aria-current={showUnread ? undefined : 'page'}>{t('All')}</Link>
               <Link className={`segmented-item${showUnread ? ' active' : ''}`} to={`${PAGE_URL}?show=unread`} aria-current={showUnread ? 'page' : undefined}>
-                Unread <span className="segmented-count">{data.unread_count}</span>
+                {t('Unread')} <span className="segmented-count">{data.unread_count}</span>
               </Link>
             </nav>
             {data.unread_count > 0 && (
               <button type="button" className="btn btn-link btn-sm notif-mark-all" onClick={markAllRead}>
-                <i className="bi bi-check2-all" aria-hidden="true"></i> Mark all as read
+                <i className="bi bi-check2-all" aria-hidden="true"></i> {t('Mark all as read')}
               </button>
             )}
           </div>
