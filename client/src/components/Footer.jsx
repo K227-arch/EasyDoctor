@@ -7,7 +7,7 @@ export default function Footer() {
   return (
     <footer className="site-footer">
       <div className="container">
-        <div className="row g-5">
+        <div className="row g-4 g-lg-5">
           <div className="col-lg-4">
             <a className="brand brand-light mb-3" href="/">
               <img src="/static/images/logo-mark.svg" alt="" width="36" height="36" />

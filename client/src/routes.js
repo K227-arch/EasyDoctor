@@ -8,6 +8,7 @@
 export const REACT_PAGES = [
   '/',
   '/accounts/login/',
+  '/patient/appointments/',
   '/patient/dashboard/',
   '/patient/find-healthcare/',
   '/patient/notifications/',

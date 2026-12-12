@@ -32,6 +32,34 @@ function plural(count, suffix = 's') {
   return count === 1 ? '' : suffix;
 }
 
+/*
+ * Five stars and the average, or "New" while a professional has no ratings
+ * (EasyDoctor does not collect ratings yet, so every card shows "New").
+ */
+function StarRating({ rating = null, count = 0 }) {
+  if (rating === null) {
+    return (
+      <p className="star-rating is-new" aria-label="No ratings yet">
+        <span className="star-rating-stars" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => <i key={i} className="bi bi-star"></i>)}
+        </span>
+        <span className="star-rating-text" aria-hidden="true">New</span>
+      </p>
+    );
+  }
+  const rounded = Math.round(rating * 2) / 2;
+  return (
+    <p className="star-rating" aria-label={`Rated ${rating.toFixed(1)} out of 5 from ${count} review${plural(count)}`}>
+      <span className="star-rating-stars" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <i key={i} className={`bi ${rounded >= i ? 'bi-star-fill' : rounded >= i - 0.5 ? 'bi-star-half' : 'bi-star'}`}></i>
+        ))}
+      </span>
+      <span className="star-rating-text" aria-hidden="true">{`${rating.toFixed(1)} · ${count}`}</span>
+    </p>
+  );
+}
+
 /* One result card, as in patients/professional_search.html. */
 function ProfessionalCard({ professional: p }) {
   // Each text is one string (one text node), as the template renders it,
@@ -49,6 +77,7 @@ function ProfessionalCard({ professional: p }) {
             <span className="ed-status ed-status-success">Verified</span>
           </div>
           <p className="professional-title" title={title}>{title}</p>
+          <StarRating rating={p.rating ?? null} count={p.review_count ?? 0} />
           <ul className="professional-facts">
             <li><i className="bi bi-briefcase" aria-hidden="true"></i><span>{experience}</span></li>
             <li><i className="bi bi-geo-alt" aria-hidden="true"></i><span title={p.district}>{p.district}</span></li>
@@ -85,18 +114,26 @@ function Pagination({ page, search }) {
   );
 }
 
+/* "25 verified professionals" (and "Clear all" when filtered), in the toolbar. */
+function ResultsCount({ data }) {
+  const { page, filters_applied: filtersApplied } = data;
+  if (page === null) return <p className="results-count mb-0" role="status">Check your filters</p>;
+  const count = page.count;
+  return (
+    <p className="results-count mb-0" role="status">
+      <span>{`${count} verified professional${plural(count)}${filtersApplied ? ` match${count === 1 ? 'es' : ''} your filters` : ''}`}</span>
+      {filtersApplied && <AppLink className="results-clear" href={PAGE_URL}>Clear all</AppLink>}
+    </p>
+  );
+}
+
 function Results({ data, search }) {
   const { page, filters_applied: filtersApplied } = data;
   if (page === null) {
     return <div className="alert alert-warning" role="alert">Please correct the highlighted filters to see results.</div>;
   }
-  const count = page.count;
   return (
     <>
-      <p className="results-count" role="status">
-        <span>{`${count} verified professional${plural(count)}${filtersApplied ? ` match${count === 1 ? 'es' : ''} your filters` : ''}`}</span>
-        {filtersApplied && <AppLink className="results-clear" href={PAGE_URL}>Clear all</AppLink>}
-      </p>
       {page.results.length ? (
         <ul className="professional-grid">
           {page.results.map((professional) => <ProfessionalCard key={professional.id} professional={professional} />)}
@@ -133,7 +170,7 @@ function Results({ data, search }) {
  * The search form. It is only drawn once the first results have loaded, so
  * its own hooks attach Bootstrap's collapse to the panel element that exists.
  */
-function SearchForm({ data, onSearch }) {
+function SearchForm({ data, onSearch, onClose }) {
   const { form } = data;
   const { fields } = form;
   const [values, setValues] = useState(() => initialValues(form));
@@ -149,6 +186,13 @@ function SearchForm({ data, onSearch }) {
     setPanelOpen(data.filters_open);
   }, [data]);
 
+  // Opened with the Search button: start typing straight away.
+  const formRef = useRef(null);
+  useEffect(() => {
+    formRef.current?.querySelector(`#${CSS.escape(fields.q.id_for_label)}`)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const onChange = (name, value) => setValues((current) => ({ ...current, [name]: value }));
   const onSubmit = (event) => {
     event.preventDefault();
@@ -156,7 +200,8 @@ function SearchForm({ data, onSearch }) {
   };
 
   return (
-    <form className="search-bar" method="get" role="search" aria-label="Search professionals" onSubmit={onSubmit}>
+    <form className="search-bar search-pop" method="get" role="search" aria-label="Search professionals" id="professionalSearch"
+          onSubmit={onSubmit} ref={formRef} onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}>
       <FormErrors errors={form.non_field_errors} />
       <div className="search-row">
         <div className="search-name">
@@ -174,6 +219,9 @@ function SearchForm({ data, onSearch }) {
           {data.active_filter_count > 0 && (
             <span className="filter-toggle-badge">{data.active_filter_count}<span className="visually-hidden"> active</span></span>
           )}
+        </button>
+        <button type="button" className="search-close" aria-label="Close search" onClick={onClose}>
+          <i className="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </div>
       {fields.q.errors.length > 0 && (
@@ -214,6 +262,8 @@ export default function ProfessionalSearchPage() {
   const [searchParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [forbidden, setForbidden] = useState(false);
+  // The search bar is closed until asked for, unless a search is in use.
+  const [searchOpen, setSearchOpen] = useState(null);
 
   useEffect(() => {
     let current = true;
@@ -221,6 +271,8 @@ export default function ProfessionalSearchPage() {
       .then((result) => {
         if (!current) return;
         setData(result);
+        setSearchOpen((open) => open ?? Boolean(result.form.fields.q.value || result.filters_applied || result.page === null));
+        if (result.page === null) setSearchOpen(true); // show the filter errors
         window.scrollTo(0, 0); // a search was a page load, which starts at the top
       })
       .catch((error) => {
@@ -235,17 +287,38 @@ export default function ProfessionalSearchPage() {
 
   if (forbidden) return <ForbiddenPage />;
 
+  const closeSearch = () => {
+    setSearchOpen(false);
+    // Back to the Search button, which replaces the bar.
+    requestAnimationFrame(() => document.querySelector('.search-open')?.focus());
+  };
+
   return (
     <PatientLayout
       active="professionals"
       title="Find Professionals | EasyDoctor"
       pageTitle="Find Professionals"
-      heading="Find a healthcare professional"
-      intro={<p className="app-page-intro">Every professional listed here has been verified by EasyDoctor and holds a current licence.</p>}
     >
+      <h1 className="visually-hidden">Find a healthcare professional</h1>
+      <div className="notice deposit-notice">
+        <i className="bi bi-wallet2" aria-hidden="true"></i>
+        <p className="mb-0"><strong>A deposit is required.</strong> You need to pay a deposit before booking a professional.</p>
+      </div>
       {data && (
         <>
-          <SearchForm data={data} onSearch={(query) => navigate(`${PAGE_URL}?${query}`)} />
+          <div className="search-toolbar">
+            <ResultsCount data={data} />
+            {!searchOpen && (
+              <button type="button" className="btn btn-ed-primary search-open" aria-controls="professionalSearch"
+                      aria-expanded="false" onClick={() => setSearchOpen(true)}>
+                <i className="bi bi-search" aria-hidden="true"></i> Search
+                {data.active_filter_count > 0 && <span className="search-open-badge">{data.active_filter_count}<span className="visually-hidden"> filters active</span></span>}
+              </button>
+            )}
+          </div>
+          {searchOpen && (
+            <SearchForm data={data} onSearch={(query) => navigate(`${PAGE_URL}?${query}`)} onClose={closeSearch} />
+          )}
           <div className="search-results">
             <Results data={data} search={location.search} />
           </div>

@@ -3,10 +3,13 @@ import { PublicMessages } from '../components/Messages.jsx';
 import Navbar from '../components/Navbar.jsx';
 import BaseLayout from './BaseLayout.jsx';
 
-/* Public pages: base.html with the site header, messages and footer. */
-export default function PublicLayout({ title, bodyClass, children }) {
+/*
+ * Public pages: base.html with the site header, messages and footer.
+ * floatingNavbar: the header floats over the page's first section (home hero).
+ */
+export default function PublicLayout({ title, bodyClass, floatingNavbar = false, children }) {
   return (
-    <BaseLayout title={title} bodyClass={bodyClass} navbar={<Navbar />} footer={<Footer />}>
+    <BaseLayout title={title} bodyClass={bodyClass} navbar={<Navbar floating={floatingNavbar} />} footer={<Footer />}>
       <PublicMessages />
       {children}
     </BaseLayout>

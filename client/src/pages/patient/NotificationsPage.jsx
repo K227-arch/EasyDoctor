@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, ApiError, getCookie, loginUrl } from '../../api/client.js';
+import { api, ApiError, loginUrl, postToPage } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
@@ -21,23 +21,6 @@ const TYPES = {
   appointment_reminder: { title: 'Upcoming visit', icon: 'bi-alarm', tone: 'warning' },
 };
 const FALLBACK_TYPE = { icon: 'bi-bell', tone: 'navy' };
-
-/*
- * The page's existing Django POST endpoints (mark one / mark all as read),
- * with the CSRF token as a header. They answer with a redirect, which is
- * not followed: only the change matters here.
- */
-async function postToPage(url, fields = {}) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(fields),
-    credentials: 'same-origin',
-    redirect: 'manual',
-    keepalive: true, // finishes even when the row then opens another page
-  });
-  if (!response.ok && response.type !== 'opaqueredirect') throw new Error(`Request failed (${response.status})`);
-}
 
 const MONTH_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const MONTH_DAY_YEAR = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

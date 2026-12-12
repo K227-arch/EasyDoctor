@@ -9,6 +9,7 @@ urlpatterns = [
     path('auth/login/', auth_views.LoginView.as_view(), name='login'),
     path('auth/logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('service-categories/', catalogue_views.ServiceCategoriesView.as_view(), name='service-categories'),
+    path('patient/appointments/', patient_views.AppointmentsView.as_view(), name='patient-appointments'),
     path('patient/dashboard/', patient_views.DashboardView.as_view(), name='patient-dashboard'),
     path('patient/notifications/', patient_views.NotificationsView.as_view(), name='patient-notifications'),
     path('patient/professionals/', patient_views.ProfessionalSearchView.as_view(),
