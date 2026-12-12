@@ -1,6 +1,6 @@
 import logging
 
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -10,8 +10,8 @@ logger = logging.getLogger(__name__)
 
 
 class ChatView(APIView):
-    """POST /api/chat/ — rule-based navigation assistant."""
-    permission_classes = [IsAuthenticated]
+    """POST /api/chat/ — rule-based navigation assistant. Public: no login required."""
+    permission_classes = [AllowAny]
 
     def post(self, request):
         message = (request.data.get('message') or '').strip()
