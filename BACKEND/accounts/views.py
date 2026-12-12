@@ -14,6 +14,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_POST
 
 from .forms import (
     EmailLoginForm,
@@ -28,6 +29,23 @@ from .forms import (
 ACCOUNT_CREATION_FAILED = (
     'We could not create your account. Please check your details and try again.'
 )
+
+ALLOWED_LANGUAGES = {'eng', 'ach', 'lgg', 'lug', 'nyn', 'teo'}
+
+
+@login_required
+@require_POST
+def set_language(request):
+    lang = request.POST.get('preferred_language', '')
+    if lang in ALLOWED_LANGUAGES:
+        request.user.preferred_language = lang
+        request.user.save(update_fields=['preferred_language'])
+        messages.success(request, 'Language preference updated.')
+    next_url = request.POST.get('next', '')
+    # Only allow relative URLs to prevent open redirect
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
+    return redirect('accounts:dashboard')
 
 
 # -- After login ------------------------------------------------------------

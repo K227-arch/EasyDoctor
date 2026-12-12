@@ -1,0 +1,18 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "title": "preferred_language still in PatientAccountForm and ProfessionalContactForm fields — main profile save broken",
+      "files": [
+        "BACKEND/patients/forms.py:28",
+        "BACKEND/professionals/forms.py:33"
+      ],
+      "detail": "PatientAccountForm.Meta.fields includes 'preferred_language' and ProfessionalContactForm.Meta.fields includes 'preferred_language'. The language widget was moved into a separate form in both profile templates, so it is no longer submitted with the main 'Save changes' POST. Django ModelForm validation fails for the missing CharField (no blank=True on the model field), making is_valid() return False. Users cannot save any profile fields (name, phone, address, etc.) until this is fixed.",
+      "consequence": "Every 'Save changes' submission on the patient or professional profile page fails with a validation error on a field the user cannot see or fill in.",
+      "correction": "Remove 'preferred_language' from PatientAccountForm.Meta.fields in patients/forms.py and from ProfessionalContactForm.Meta.fields in professionals/forms.py. The field is now managed exclusively by the accounts:set-language endpoint."
+    }
+  ],
+  "reviewDoc": "c:\\Users\\HP OMEN\\Desktop\\projects\\EasyDoctor\\.agents\\tasks\\language-bugs\\review.md"
+}

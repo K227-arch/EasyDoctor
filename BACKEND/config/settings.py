@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     'notifications',
     'administration',
     'api',
+    'translation',
 ]
 
 # Custom user model (email login + roles). Must be set before the first migration.
@@ -85,6 +86,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'translation.middleware.LanguageTranslationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

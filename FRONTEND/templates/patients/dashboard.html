@@ -1,4 +1,5 @@
 {% extends "patients/_layout.html" %}
+{% load translate_tags %}
 
 {% block title %}Overview | EasyDoctor{% endblock %}
 {% block page_title %}Overview{% endblock %}
@@ -18,21 +19,21 @@
         <a class="stat-card" href="{% url 'patients:appointments' %}?status=accepted">
             <span class="stat-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span>
             <span class="ed-stat-value">{{ stats.upcoming }}</span>
-            <span class="ed-stat-label">Upcoming appointment{{ stats.upcoming|pluralize }}</span>
+            <span class="ed-stat-label">{% translate_ui "Upcoming appointment" %}{{ stats.upcoming|pluralize }}</span>
         </a>
     </div>
     <div class="col-sm-4">
         <a class="stat-card" href="{% url 'patients:appointments' %}?status=pending">
             <span class="stat-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
             <span class="ed-stat-value">{{ stats.pending }}</span>
-            <span class="ed-stat-label">Pending request{{ stats.pending|pluralize }}</span>
+            <span class="ed-stat-label">{% translate_ui "Pending request" %}{{ stats.pending|pluralize }}</span>
         </a>
     </div>
     <div class="col-sm-4">
         <a class="stat-card" href="{% url 'patients:notifications' %}?show=unread">
             <span class="stat-icon"><i class="bi bi-bell" aria-hidden="true"></i></span>
             <span class="ed-stat-value">{{ unread_notifications }}</span>
-            <span class="ed-stat-label">Unread notification{{ unread_notifications|pluralize }}</span>
+            <span class="ed-stat-label">{% translate_ui "Unread notification" %}{{ unread_notifications|pluralize }}</span>
         </a>
     </div>
 </div>
@@ -41,16 +42,16 @@
     <div class="col-xl-8">
         <section class="ed-card h-100" aria-labelledby="next-visits-heading">
             <div class="card-heading">
-                <h2 class="card-title-ed mb-0" id="next-visits-heading">Your next visits</h2>
-                <a class="small-link" href="{% url 'patients:appointments' %}">View all</a>
+                <h2 class="card-title-ed mb-0" id="next-visits-heading">{% translate_ui "Your next visits" %}</h2>
+                <a class="small-link" href="{% url 'patients:appointments' %}">{% translate_ui "View all" %}</a>
             </div>
             {% for appointment in next_visits %}
                 {% include "patients/_appointment_card.html" %}
             {% empty %}
                 <div class="empty-inline">
                     <i class="bi bi-calendar2" aria-hidden="true"></i>
-                    <p class="mb-2">You have no upcoming visits.</p>
-                    <a class="btn btn-ed-primary btn-sm" href="{% url 'patients:professionals' %}">Find a professional</a>
+                    <p class="mb-2">{% translate_ui "You have no upcoming visits." %}</p>
+                    <a class="btn btn-ed-primary btn-sm" href="{% url 'patients:professionals' %}">{% translate_ui "Find a professional" %}</a>
                 </div>
             {% endfor %}
         </section>
@@ -60,24 +61,24 @@
             <a class="quick-action" href="{% url 'patients:find-healthcare' %}">
                 <span class="icon-tile"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
                 <span>
-                    <span class="quick-action-title">Find healthcare services</span>
-                    <span class="quick-action-text">Explore the care available at home.</span>
+                    <span class="quick-action-title">{% translate_ui "Find healthcare services" %}</span>
+                    <span class="quick-action-text">{% translate_ui "Explore the care available at home." %}</span>
                 </span>
                 <i class="bi bi-arrow-right quick-action-arrow" aria-hidden="true"></i>
             </a>
             <a class="quick-action" href="{% url 'patients:professionals' %}">
                 <span class="icon-tile"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
                 <span>
-                    <span class="quick-action-title">Find a professional</span>
-                    <span class="quick-action-text">Search verified professionals near you.</span>
+                    <span class="quick-action-title">{% translate_ui "Find a professional" %}</span>
+                    <span class="quick-action-text">{% translate_ui "Search verified professionals near you." %}</span>
                 </span>
                 <i class="bi bi-arrow-right quick-action-arrow" aria-hidden="true"></i>
             </a>
             <a class="quick-action" href="{% url 'patients:appointments' %}">
                 <span class="icon-tile"><i class="bi bi-calendar2-heart" aria-hidden="true"></i></span>
                 <span>
-                    <span class="quick-action-title">View my appointments</span>
-                    <span class="quick-action-text">Check requests and upcoming visits.</span>
+                    <span class="quick-action-title">{% translate_ui "View my appointments" %}</span>
+                    <span class="quick-action-text">{% translate_ui "Check requests and upcoming visits." %}</span>
                 </span>
                 <i class="bi bi-arrow-right quick-action-arrow" aria-hidden="true"></i>
             </a>

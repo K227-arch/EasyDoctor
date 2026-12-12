@@ -46,6 +46,18 @@ class User(AbstractUser):
         db_index=True,
     )
     updated_at = models.DateTimeField('updated at', auto_now=True)
+    preferred_language = models.CharField(
+        max_length=3,
+        choices=[
+            ('eng', 'English'),
+            ('ach', 'Acholi'),
+            ('lgg', 'Lugbara'),
+            ('lug', 'Luganda'),
+            ('nyn', 'Runyankole'),
+            ('teo', 'Ateso'),
+        ],
+        default='eng',
+    )
 
     USERNAME_FIELD = 'email'
     # Asked for by `createsuperuser` in addition to email and password.

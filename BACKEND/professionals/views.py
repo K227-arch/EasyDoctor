@@ -53,6 +53,8 @@ from services.selection import selectable_services, selected_service_ids, set_pr
 from verification.models import FINAL_STATUSES, OPEN_STATUSES, VerificationStatus
 from verification.services import get_current_verification
 
+from accounts.forms import LanguagePreferenceForm
+
 from .forms import (
     AvailabilitySlotForm,
     ProfessionalCancelForm,
@@ -278,6 +280,7 @@ def profile(request):
         'verification': verification_state(professional),
         'contact_form': contact_form,
         'profile_form': profile_form,
+        'language_form': LanguagePreferenceForm(instance=request.user),
     }, active='profile')
 
 
