@@ -27,6 +27,7 @@
             <fieldset class="form-section">
                 <legend class="form-section-title">Where and how to reach you</legend>
                 <div class="row g-3">
+                    <div class="col-12">{% include "partials/_location_picker.html" with address_id=form.address.id_for_label district_id=form.district.id_for_label %}</div>
                     <div class="col-12">{% include "partials/_form_field.html" with field=form.address %}</div>
                     <div class="col-md-6">{% include "partials/_form_field.html" with field=form.district %}</div>
                     <div class="col-md-6">{% include "partials/_form_field.html" with field=form.contact_number %}</div>

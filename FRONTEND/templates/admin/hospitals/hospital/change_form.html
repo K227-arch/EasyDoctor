@@ -1,0 +1,11 @@
+{% extends "admin/change_form.html" %}
+{% comment %}
+Hospital add/change page in the Django admin, with the map location picker
+added under the fields. It fills in the Location fields (address, district,
+latitude and longitude); review them before saving.
+{% endcomment %}
+
+{% block after_field_sets %}
+    {{ block.super }}
+    {% include "partials/_location_picker.html" with address_id="id_address" district_id="id_district" lat_id="id_latitude" lng_id="id_longitude" %}
+{% endblock %}
