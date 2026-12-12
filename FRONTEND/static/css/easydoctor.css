@@ -1603,42 +1603,214 @@ a { text-decoration-color: rgba(var(--ed-gold-rgb), 0.6); text-underline-offset:
 .service-links a:hover span { text-decoration: underline; text-decoration-color: var(--ed-gold); }
 .service-links i { color: var(--ed-gold-text); }
 
-/* Professional search */
-.filter-panel { position: sticky; top: 5.5rem; }
-.filter-title { font-size: 1.0625rem; margin-bottom: 1rem; }
-.filter-panel .ed-field .form-control,
-.filter-panel .ed-field .form-select { min-height: 2.75rem; }
+/* Professional search: compact name search + collapsible filter panel */
+.search-bar { margin-bottom: 1.5rem; }
+
+.search-row { display: flex; align-items: center; gap: 0.625rem; }
+
+.search-name { position: relative; flex: 1 1 auto; min-width: 0; }
+.search-name .form-control {
+    min-height: 2.875rem;
+    padding-left: 2.75rem;
+    background-color: var(--ed-white);
+    border-radius: var(--ed-radius-pill);
+    box-shadow: var(--ed-shadow-sm);
+}
+.search-name-icon {
+    position: absolute;
+    top: 50%;
+    left: 1.1rem;
+    transform: translateY(-50%);
+    color: var(--ed-muted);
+    pointer-events: none;
+}
+
+.search-submit { min-height: 2.875rem; flex-shrink: 0; }
+
+/* Funnel button: white pill; navy when the panel is open. */
+.filter-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    min-height: 2.875rem;
+    padding: 0 1.1rem;
+    font-weight: 600;
+    color: var(--ed-navy);
+    background: var(--ed-white);
+    border: 1px solid var(--ed-gold-200);
+    border-radius: var(--ed-radius-pill);
+    box-shadow: var(--ed-shadow-sm);
+    transition: background-color var(--ed-transition), color var(--ed-transition), border-color var(--ed-transition);
+}
+.filter-toggle:hover { border-color: var(--ed-gold); background: var(--ed-ivory-50); }
+.filter-toggle:focus-visible { outline: 3px solid var(--ed-gold); outline-offset: 2px; }
+.filter-toggle[aria-expanded="true"] { color: var(--ed-white); background: var(--ed-navy); border-color: var(--ed-navy); }
+.filter-toggle .bi-funnel { font-size: 1.05rem; }
+
+/* Number of active filters, on the button's corner. */
+.filter-toggle-badge {
+    position: absolute;
+    top: -0.4rem;
+    right: -0.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ed-navy);
+    background: var(--ed-gold);
+    border: 2px solid var(--ed-white);
+    border-radius: var(--ed-radius-pill);
+}
+
+/* The panel slides open and closed with Bootstrap's collapse (height transition). */
+.filter-panel { margin-top: 0.75rem; padding: 1.25rem 1.5rem; box-shadow: var(--ed-shadow); }
+
+.results-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+}
+.results-clear { font-size: 0.875rem; font-weight: 600; color: var(--ed-gold-text); }
+
+/* As many columns as fit (min 13rem each); one column on phones. */
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 1rem 1.25rem;
+    align-items: start;
+}
+
+.filter-grid .ed-field { margin-bottom: 0; min-width: 0; }
+.filter-grid .ed-field .form-control,
+.filter-grid .ed-field .form-select { min-height: 2.75rem; }
+
+/* The checkbox sits in a box the height of the inputs so the row lines up. */
+.filter-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin: 0;
+    padding-left: 0;
+}
+
+.filter-check .form-check-input { float: none; margin: 0; flex-shrink: 0; }
+
+.filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ed-line);
+}
+
+.filter-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+    .filter-panel { padding: 1.25rem; }
+    .filter-toggle { padding: 0 0.9rem; }
+    /* Icon only on phones; the word stays for screen readers. */
+    .filter-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .search-submit { padding-inline: 0.9rem; }
+    .filter-grid { grid-template-columns: 1fr; }
+    .filter-actions { flex-direction: column-reverse; }
+    .filter-actions .btn { width: 100%; }
+}
 
 .results-count { margin-bottom: 1rem; font-weight: 600; color: var(--ed-slate); }
 
-.professional-card {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+/* Professional cards: a responsive grid of compact profile cards. */
+.professional-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: 1.25rem;
-    margin-bottom: 1rem;
-}
-
-.professional-card-main { display: flex; gap: 1.25rem; flex: 1 1 26rem; min-width: 0; }
-.professional-card-info { min-width: 0; }
-
-.professional-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-.professional-name { margin: 0; font-size: 1.1875rem; }
-.professional-title { margin: 0.2rem 0 0.6rem; font-weight: 500; color: var(--ed-slate); }
-
-.professional-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 1.25rem;
-    margin: 0 0 0.85rem;
+    margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.9rem;
-    color: var(--ed-muted);
 }
 
-.professional-facts i { margin-right: 0.35rem; color: var(--ed-gold-text); }
+/* Cards in a row share the row's height (grid stretch + flex). */
+.professional-grid > li { display: flex; min-width: 0; }
+
+.professional-card {
+    display: flex;
+    flex: 1;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.25rem;
+    color: var(--ed-text);
+    background: var(--ed-white);
+    border: 1px solid var(--ed-line);
+    border-radius: var(--ed-radius-lg);
+    box-shadow: var(--ed-shadow-sm);
+    transition: transform var(--ed-transition), box-shadow var(--ed-transition), border-color var(--ed-transition);
+}
+
+.professional-card:hover,
+.professional-card:focus-within {
+    transform: translateY(-3px);
+    border-color: var(--ed-gold-200);
+    box-shadow: var(--ed-shadow);
+}
+
+.professional-card .avatar { width: 3.25rem; height: 3.25rem; font-size: 1.05rem; }
+
+.professional-card-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+
+.professional-card-heading { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.professional-name {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1.0625rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.professional-card-heading .ed-status { flex-shrink: 0; padding: 0.15rem 0.55rem; font-size: 0.75rem; }
+
+.professional-title {
+    margin: 0.2rem 0 0.75rem;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ed-slate);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.professional-facts {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.professional-facts li { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.professional-facts i { flex-shrink: 0; color: var(--ed-gold-text); }
+.professional-facts span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.professional-facts .professional-next-slot { color: var(--ed-muted); }
+
+/* Pinned to the bottom so buttons line up across a row. */
+.professional-card-link { align-self: flex-start; margin-top: auto; padding-inline: 1rem; }
+
+.empty-state-title { margin-bottom: 0.5rem; font-size: 1.125rem; color: var(--ed-navy); }
 
 .tag-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 

@@ -259,6 +259,40 @@ class ProfessionalSearchTests(PatientDashboardTestCase):
         response = self.client.get(self.url, {'available_date': '2000-01-01'})
         self.assertIsNone(response.context['page'])
         self.assertContains(response, 'Choose today or a future date.')
+        # The error is in the collapsible panel, so the panel starts open.
+        self.assertTrue(response.context['filters_open'])
+        self.assertContains(response, 'class="collapse show" id="filterPanel"')
+
+    def test_filter_panel_is_closed_by_default(self):
+        response = self.client.get(self.url)
+        self.assertFalse(response.context['filters_open'])
+        self.assertEqual(response.context['active_filter_count'], 0)
+        self.assertContains(response, 'class="collapse " id="filterPanel"')
+        self.assertContains(response, 'aria-expanded="false"')
+        self.assertNotContains(response, 'filter-toggle-badge')
+        # Every filter is still in the page (inside the closed panel).
+        for name in ('q', 'service', 'district', 'professional_title', 'practice_type',
+                     'available', 'available_date'):
+            self.assertContains(response, f'name="{name}"')
+
+    def test_badge_counts_active_panel_filters_and_values_are_kept(self):
+        response = self.client.get(self.url, {
+            'q': 'akello', 'district': 'Kampala', 'available': 'on',
+            'service': service('Wound cleaning').pk, 'page': '1',
+        })
+        # The name search and the page number are not panel filters.
+        self.assertEqual(response.context['active_filter_count'], 3)
+        self.assertContains(response, '3<span class="visually-hidden"> active</span>')
+        self.assertFalse(response.context['filters_open'])
+        self.assertContains(response, 'value="akello"')
+        self.assertContains(response, 'value="Kampala"')
+        self.assertEqual([p.user.last_name for p in response.context['page']], ['Akello'])
+
+    def test_clear_links_go_back_to_the_unfiltered_page(self):
+        response = self.client.get(self.url, {'district': 'Wakiso'})
+        self.assertContains(response, f'<a class="results-clear" href="{self.url}">Clear all</a>', html=True)
+        self.assertContains(response, f'href="{self.url}">Clear filters</a>')
+        self.assertEqual(self.names(), ['Akello', 'Mugisha'])
 
     def test_card_shows_discovery_details_but_no_contact_details(self):
         hospital = Hospital.objects.create(
@@ -275,12 +309,24 @@ class ProfessionalSearchTests(PatientDashboardTestCase):
 
         response = self.client.get(self.url)
         for text in ('Grace Mugisha', 'Medical Doctor', 'Diploma in Nursing', '6 years experience',
-                     'Wakiso', 'Mengo Hospital', 'Diabetes monitoring', 'Verified',
+                     'Wakiso', 'Hospital-affiliated', 'Mengo Hospital', 'Independent', 'Verified',
                      reverse('patients:professional-detail', args=[self.mugisha.pk])):
             self.assertContains(response, text)
         for secret in (self.mugisha.user.email, '+256700000001', self.mugisha.registration_number,
                        'Private practice address'):
             self.assertNotContains(response, secret)
+
+    def test_cards_do_not_preview_services_but_the_profile_lists_them_all(self):
+        # Service names also appear in the filter dropdown, so check the card markup itself.
+        response = self.client.get(self.url)
+        self.assertNotContains(response, 'Services offered')
+        self.assertNotContains(response, 'class="tag')
+        self.assertNotContains(response, ' more</li>')
+
+        response = self.client.get(reverse('patients:professional-detail', args=[self.akello.pk]))
+        self.assertContains(response, 'Services offered')
+        for name in ('Dressing changes', 'Wound cleaning'):
+            self.assertContains(response, f'<li class="tag">{name}</li>', html=True)
 
 
 class ProfessionalDetailTests(PatientDashboardTestCase):
