@@ -1,10 +1,35 @@
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
+import json
+import logging
+
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+from .engine import get_response
+
+logger = logging.getLogger(__name__)
 
 
-class ChatView(APIView):
-    permission_classes = [IsAuthenticated]
+@login_required
+@require_POST
+def chat_view(request):
+    """Accept a JSON message and return a navigation answer immediately."""
+    try:
+        body = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        return JsonResponse({'error': 'Invalid request body.'}, status=400)
 
-    def post(self, request):
-        return Response({'answer': 'I am here to help! (chatbot not yet configured)'})
+    message = (body.get('message') or '').strip()
+    if not message:
+        return JsonResponse({'error': 'Message is empty.'}, status=400)
+
+    if len(message) > 500:
+        message = message[:500]
+
+    try:
+        answer = get_response(message)
+    except Exception as exc:
+        logger.warning('Chatbot error: %s', exc)
+        answer = 'Sorry, something went wrong. Please try again.'
+
+    return JsonResponse({'answer': answer})

@@ -276,8 +276,10 @@ class StatisticsTests(AdminDashboardTestCase):
 
     def test_no_financial_or_rating_reports(self):
         response = self.client.get(reverse('administration:reports'))
+        # Only the report itself: the sidebar links to the (separate) Payments section.
+        content = response.content.decode().split('class="app-content"', 1)[1]
         for word in ('Revenue', 'Payment', 'Rating', 'Review score'):
-            self.assertNotContains(response, word)
+            self.assertNotIn(word, content)
 
 
 # -- Users ------------------------------------------------------------------------------

@@ -1,0 +1,9 @@
+{# Help line for payment problems. reference: the payment's display reference (optional). #}
+<p class="text-muted-ed small mb-0">
+    Need help with a payment?
+    {% if support.phone or support.email %}
+        Contact EasyDoctor support{% if support.phone %} on <a href="tel:{{ support.phone }}">{{ support.phone }}</a>{% endif %}{% if support.phone and support.email %} or{% endif %}{% if support.email %} at <a href="mailto:{{ support.email }}">{{ support.email }}</a>{% endif %}{% if reference %} and quote reference <strong>{{ reference }}</strong>{% endif %}.
+    {% else %}
+        Contact EasyDoctor support{% if reference %} and quote reference <strong>{{ reference }}</strong>{% endif %}.
+    {% endif %}
+</p>

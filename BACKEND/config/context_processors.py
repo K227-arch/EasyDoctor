@@ -2,6 +2,7 @@
 Template context shared by every page.
 """
 
+from django.conf import settings
 from django.urls import NoReverseMatch, reverse
 
 # Links the site navigation needs, by the URL name expected once the page
@@ -23,4 +24,8 @@ def frontend_links(request):
             links[key] = reverse(url_name)
         except NoReverseMatch:
             links[key] = None
-    return {'frontend_links': links}
+    return {
+        'frontend_links': links,
+        # Shown on payment pages; empty values are hidden.
+        'support': {'phone': settings.SUPPORT_PHONE, 'email': settings.SUPPORT_EMAIL},
+    }

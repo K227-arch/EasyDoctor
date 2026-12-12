@@ -31,6 +31,7 @@
                 <div><dt>Visit address</dt><dd>{{ appointment.address }}, {{ appointment.district }}</dd></div>
                 <div><dt>Contact number</dt><dd>{{ appointment.contact_number }}</dd></div>
                 <div><dt>Patient's note</dt><dd>{{ appointment.notes|linebreaksbr|default:"&ndash;" }}</dd></div>
+                <div><dt>Booking fee</dt><dd>{% if appointment.booking_payment %}UGX {{ appointment.booking_payment.amount|floatformat:"0g" }} paid {{ appointment.booking_payment.paid_at|date:"j F Y, H:i" }} from {{ appointment.booking_payment.phone_number }} &middot; {% if sections.payments %}<a href="{% url 'administration:payments' %}?q={{ appointment.booking_payment.display_reference }}">{{ appointment.booking_payment.display_reference }}</a>{% else %}{{ appointment.booking_payment.display_reference }}{% endif %} (non-refundable){% else %}None (booked without payment){% endif %}</dd></div>
                 <div><dt>Requested</dt><dd>{{ appointment.created_at|date:"j F Y, H:i" }}</dd></div>
                 <div><dt>Last updated</dt><dd>{{ appointment.updated_at|date:"j F Y, H:i" }}</dd></div>
             </dl>

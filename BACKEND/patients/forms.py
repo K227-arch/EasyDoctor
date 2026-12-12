@@ -144,12 +144,39 @@ class AppointmentRequestForm(StyledFormMixin, forms.Form):
         help_text='Optional. Anything that helps the professional prepare, such as directions.',
     )
 
-    def __init__(self, *args, professional, **kwargs):
+    accept_fee = forms.BooleanField(
+        label='I understand that the booking fee is non-refundable.',
+        required=False,  # required only when booking payments are on (see __init__)
+    )
+
+    def __init__(self, *args, professional, payments=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.payments = payments
         self.fields['service'].queryset = HomeCareService.objects.selectable().filter(
             professional_assignments__professional=professional,
         ).select_related('category').order_by('category__display_order', 'id')
         self.fields['service'].empty_label = 'Choose a service'
+        if payments:
+            from payments.services import booking_fee
+
+            def label(service):
+                fee = booking_fee(service)
+                if fee is None:
+                    return f'{service.name} (not available to book yet)'
+                return f'{service.name}: UGX {service.price:,} (booking fee UGX {fee:,})'
+
+            self.fields['service'].label_from_instance = label
+            self.fields['accept_fee'].required = True
+            self.fields['accept_fee'].error_messages['required'] = (
+                'Please confirm that you understand the booking fee is non-refundable.'
+            )
+            self.fields['contact_number'].label = 'Mobile money number'
+            self.fields['contact_number'].help_text = (
+                'The booking fee is requested from this MTN or Airtel number, and the professional '
+                'will use it to reach you about the visit.'
+            )
+        else:
+            del self.fields['accept_fee']
         now = kampala_now()
         self.fields['slot'].queryset = (
             bookable_slots(professional)

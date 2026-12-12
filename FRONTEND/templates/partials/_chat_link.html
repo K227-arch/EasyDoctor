@@ -1,0 +1,2 @@
+{% comment %}Messages button for an appointment card (messaging.templatetags.messaging.chat_link); nothing when there is no chat.{% endcomment %}
+{% if show %}<div class="appointment-chat"><a class="btn btn-ed-outline btn-sm chat-link" href="{{ url }}"><i class="bi bi-chat-dots" aria-hidden="true"></i> Messages{% if unread %} <span class="chat-link-badge">{{ unread }}<span class="visually-hidden"> unread</span></span>{% endif %}</a></div>{% endif %}

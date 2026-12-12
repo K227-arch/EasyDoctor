@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
-import { useAuth } from '../auth/AuthContext.jsx';
 
 /*
  * Floating chatbot widget — FAB + slide-up panel.
- * Communicates with POST /chatbot/chat/ (IsAuthenticated on the backend).
+ * Works for everyone, logged in or not — the backend endpoint is public.
  * Requires .ed-chat-* classes from easydoctor.css.
  */
 
 function _formatText(text) {
-  // Replace **bold** with <strong>, then split on \n for line breaks.
   const withBold = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   return withBold.replace(/\n/g, '<br />');
 }
 
-const WELCOME = 'Hi! I am the EasyDoctor assistant. How can I help you today?';
-const LOGIN_MSG = 'Please log in to use the assistant.';
+const WELCOME =
+  "Hi! I'm the EasyDoctor assistant. Ask me anything about navigating the app — try:\n" +
+  '• "How do I book an appointment?"\n' +
+  '• "Where is my profile?"\n' +
+  '• "How do I change my language?"\n' +
+  '• "How do I add time slots?"';
 
 export default function Chatbot() {
-  const { authenticated } = useAuth();
-
   const [isOpen, setIsOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -36,20 +36,18 @@ export default function Chatbot() {
       !!(window.SpeechRecognition || window.webkitSpeechRecognition),
   );
 
-  // Scroll messages to bottom whenever they change or typing indicator changes.
+  // Scroll to bottom on new messages or typing indicator.
   useEffect(() => {
     if (messagesRef.current) {
       messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
     }
   }, [messages, isBusy]);
 
-  // On first open, inject welcome (or login) message.
+  // Show welcome on first open.
   useEffect(() => {
     if (!isOpen) return;
     if (messages.length === 0) {
-      setMessages([
-        { role: 'bot', text: authenticated ? WELCOME : LOGIN_MSG },
-      ]);
+      setMessages([{ role: 'bot', text: WELCOME }]);
     }
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -59,9 +57,7 @@ export default function Chatbot() {
       if (!voiceEnabled) return;
       if (typeof window === 'undefined' || !window.speechSynthesis) return;
       window.speechSynthesis.cancel();
-
       const utterance = new SpeechSynthesisUtterance(text);
-
       utterance.onstart = () => {
         setIsSpeaking(true);
         // Chrome bug: synthesis silently stops after ~15 s without this.
@@ -70,17 +66,14 @@ export default function Chatbot() {
           window.speechSynthesis.resume();
         }, 14000);
       };
-
       utterance.onend = () => {
         setIsSpeaking(false);
         clearInterval(synthKeepAliveRef.current);
       };
-
       utterance.onerror = () => {
         setIsSpeaking(false);
         clearInterval(synthKeepAliveRef.current);
       };
-
       window.speechSynthesis.speak(utterance);
     },
     [voiceEnabled],
@@ -91,32 +84,24 @@ export default function Chatbot() {
     const text = input.trim();
     if (!text || isBusy) return;
 
-    if (!authenticated) {
-      setMessages((prev) => [...prev, { role: 'bot', text: LOGIN_MSG }]);
-      setInput('');
-      return;
-    }
-
-    const userMsg = { role: 'user', text };
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [...prev, { role: 'user', text }]);
     setInput('');
     setIsBusy(true);
 
     try {
-      const data = await api('/chatbot/chat/', { method: 'POST', body: { message: text } });
-      const botText = data.answer || '';
+      const data = await api('/api/chat/', { method: 'POST', body: { message: text } });
+      const botText = data.answer || "I didn't quite get that. Try asking about booking, profile, or notifications.";
       setMessages((prev) => [...prev, { role: 'bot', text: botText }]);
       speak(botText);
     } catch {
       const errText = 'Sorry, I could not reach the server. Please try again.';
       setMessages((prev) => [...prev, { role: 'bot', text: errText }]);
-      speak(errText);
     } finally {
       setIsBusy(false);
     }
-  }, [input, isBusy, authenticated, speak]);
+  }, [input, isBusy, speak]);
 
-  // Send on Enter (Shift+Enter = newline).
+  // Send on Enter (Shift+Enter keeps newline).
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -127,37 +112,29 @@ export default function Chatbot() {
   // --- Voice input ---
   const toggleListening = useCallback(() => {
     if (!hasSpeechRecognition.current) return;
-
     if (isListening) {
       recognitionRef.current?.stop();
       return;
     }
-
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SR();
     recognition.lang = 'en-US';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-
     recognition.onresult = (e) => {
       const transcript = e.results[0][0].transcript;
       setInput(transcript);
       setIsListening(false);
     };
-
     recognition.onend = () => setIsListening(false);
     recognition.onerror = () => setIsListening(false);
-
     recognitionRef.current = recognition;
     setIsListening(true);
     recognition.start();
   }, [isListening]);
 
-  // --- Toggle panel ---
   const toggleOpen = () => setIsOpen((prev) => !prev);
   const closePanel = () => setIsOpen(false);
-
-  const isDisabled = !authenticated;
 
   return (
     <>
@@ -165,7 +142,7 @@ export default function Chatbot() {
       <button
         className={`ed-chat-fab${isOpen ? ' is-open' : ''}`}
         onClick={toggleOpen}
-        aria-label={isOpen ? 'Close chat' : 'Open chat'}
+        aria-label={isOpen ? 'Close chat' : 'Open EasyDoctor Assistant'}
         type="button"
       >
         <i className={`bi ${isOpen ? 'bi-x-lg' : 'bi-chat-dots-fill'}`} />
@@ -176,13 +153,16 @@ export default function Chatbot() {
         <div className="ed-chat-panel d-flex flex-column">
           {/* Header */}
           <div className="ed-chat-header d-flex align-items-center justify-content-between">
-            <span className="fw-semibold">EasyDoctor Assistant</span>
             <div className="d-flex align-items-center gap-2">
-              {/* Voice toggle */}
+              <i className="bi bi-stars" aria-hidden="true" />
+              <span className="fw-semibold">EasyDoctor Assistant</span>
+              <span className="ed-chat-badge">Navigation Help</span>
+            </div>
+            <div className="d-flex align-items-center gap-2">
               {typeof window !== 'undefined' && window.speechSynthesis && (
                 <button
                   type="button"
-                  className={`btn btn-sm btn-link p-0 text-white${isSpeaking ? ' is-speaking' : ''}`}
+                  className={`ed-chat-icon-btn${isSpeaking ? ' is-speaking' : ''}`}
                   onClick={() => {
                     setVoiceEnabled((v) => !v);
                     if (isSpeaking) {
@@ -191,17 +171,18 @@ export default function Chatbot() {
                       clearInterval(synthKeepAliveRef.current);
                     }
                   }}
-                  aria-label={voiceEnabled ? 'Disable voice' : 'Enable voice'}
-                  title={voiceEnabled ? 'Voice on' : 'Voice off'}
+                  aria-label={voiceEnabled ? 'Voice output on' : 'Voice output off'}
+                  aria-pressed={voiceEnabled}
+                  title={voiceEnabled ? 'Voice output on' : 'Voice output off'}
                 >
-                  <i className={`bi ${voiceEnabled ? 'bi-volume-up-fill' : 'bi-volume-mute-fill'}`} />
+                  <i className={`bi ${voiceEnabled ? 'bi-volume-up' : 'bi-volume-mute'}`} />
                 </button>
               )}
               <button
                 type="button"
-                className="btn btn-sm btn-link p-0 text-white"
+                className="ed-chat-icon-btn"
                 onClick={closePanel}
-                aria-label="Close chat"
+                aria-label="Close assistant"
               >
                 <i className="bi bi-x-lg" />
               </button>
@@ -209,59 +190,63 @@ export default function Chatbot() {
           </div>
 
           {/* Messages */}
-          <div className="ed-chat-messages flex-grow-1" ref={messagesRef}>
+          <div id="ed-chat-messages" className="ed-chat-messages" role="log" aria-live="polite" ref={messagesRef}>
             {messages.map((msg, i) =>
               msg.role === 'user' ? (
-                <div key={i} className="ed-chat-message is-user">
-                  <span>{msg.text}</span>
+                <div key={i} className="ed-msg ed-msg--user">
+                  <div className="ed-msg-bubble">{msg.text}</div>
                 </div>
               ) : (
-                <div key={i} className="ed-chat-message is-bot">
-                  {/* Bot output may contain bold/newlines from the backend. */}
-                  <span dangerouslySetInnerHTML={{ __html: _formatText(msg.text) }} />
+                <div key={i} className="ed-msg ed-msg--bot">
+                  <div
+                    className="ed-msg-bubble"
+                    dangerouslySetInnerHTML={{ __html: _formatText(msg.text) }}
+                  />
                 </div>
               ),
             )}
-
-            {/* Typing indicator */}
             {isBusy && (
-              <div className="ed-chat-typing" aria-live="polite" aria-label="Assistant is typing">
-                <span /><span /><span />
+              <div className="ed-msg ed-msg--bot">
+                <div className="ed-msg-bubble">
+                  <div className="ed-typing"><span /><span /><span /></div>
+                </div>
               </div>
             )}
           </div>
 
           {/* Input row */}
-          <div className="ed-chat-input-row d-flex align-items-end gap-2">
-            <textarea
-              className="form-control form-control-sm flex-grow-1"
-              rows={1}
-              placeholder={isDisabled ? 'Log in to chat…' : 'Ask a question…'}
+          <div className="ed-chat-footer">
+            <input
+              id="ed-chat-input"
+              className="ed-chat-input"
+              type="text"
+              placeholder="Ask a question…"
               value={input}
-              disabled={isDisabled || isBusy}
+              disabled={isBusy}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              aria-label="Chat message"
+              aria-label="Your message"
+              maxLength={500}
+              autoComplete="off"
             />
-
             {hasSpeechRecognition.current && (
               <button
                 type="button"
-                className={`btn btn-sm btn-outline-secondary${isListening ? ' is-listening' : ''}`}
+                className={`ed-chat-icon-btn${isListening ? ' is-listening' : ''}`}
                 onClick={toggleListening}
-                disabled={isDisabled || isBusy}
-                aria-label={isListening ? 'Stop listening' : 'Start voice input'}
+                disabled={isBusy}
+                aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+                aria-pressed={isListening}
                 title="Voice input"
               >
-                <i className={`bi ${isListening ? 'bi-stop-circle-fill' : 'bi-mic-fill'}`} />
+                <i className="bi bi-mic" />
               </button>
             )}
-
             <button
               type="button"
-              className="btn btn-sm btn-primary"
+              className="ed-chat-send-btn"
               onClick={sendMessage}
-              disabled={isDisabled || isBusy || !input.trim()}
+              disabled={isBusy || !input.trim()}
               aria-label="Send message"
             >
               <i className="bi bi-send-fill" />

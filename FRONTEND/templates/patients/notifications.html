@@ -35,7 +35,9 @@
                 </div>
                 <p class="notification-message">{{ notification.message }}</p>
                 <div class="notification-actions">
-                    {% if notification.appointment_id %}
+                    {% if notification.notification_type == 'new_message' and notification.appointment_id %}
+                        <a class="small-link" href="/patient/appointments/{{ notification.appointment_id }}/chat/">Open chat</a>
+                    {% elif notification.appointment_id %}
                         <a class="small-link" href="{% url 'patients:appointments' %}">View appointments</a>
                     {% endif %}
                     {% if not notification.is_read %}

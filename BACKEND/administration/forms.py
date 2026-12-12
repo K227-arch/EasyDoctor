@@ -11,6 +11,7 @@ from accounts.models import User
 from appointments.models import AppointmentStatus
 from hospitals.models import ApprovalStatus, Hospital
 from notifications.models import NotificationType
+from payments.models import PaymentStatus
 from professionals.models import ProfessionalProfile
 from verification.models import OFFICIAL_PORTAL_URL, VerificationStatus
 
@@ -86,6 +87,18 @@ class AppointmentFilterForm(FilterForm):
                                    widget=forms.TextInput(attrs={'placeholder': 'Professional name or email'}))
     date_from = forms.DateField(label='Visit date from', required=False, widget=DATE_INPUT)
     date_to = forms.DateField(label='Visit date to', required=False, widget=DATE_INPUT)
+
+
+class PaymentFilterForm(FilterForm):
+    q = forms.CharField(label='Search', required=False, max_length=100,
+                        widget=forms.TextInput(attrs={'placeholder': 'Patient, phone or reference (EDP-...)'}))
+    status = forms.ChoiceField(label='Status', required=False,
+                               choices=_any('All statuses', PaymentStatus.choices))
+    attention = forms.ChoiceField(label='Show', required=False, choices=[
+        ('', 'All payments'), ('yes', 'Needs attention only'),
+    ])
+    date_from = forms.DateField(label='Started from', required=False, widget=DATE_INPUT)
+    date_to = forms.DateField(label='Started to', required=False, widget=DATE_INPUT)
 
 
 class NotificationFilterForm(FilterForm):

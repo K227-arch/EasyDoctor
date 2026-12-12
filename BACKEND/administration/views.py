@@ -20,7 +20,8 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Prefetch, Q
+from django.db.models import CharField, Count, Prefetch, Q
+from django.db.models.functions import Cast
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -31,6 +32,7 @@ from appointments.models import ACTIVE_STATUSES, Appointment, AppointmentStatus,
 from appointments.services import ADMIN_CANCELLATION_LOG_PREFIX, administrator_cancel_appointment
 from hospitals.models import ApprovalStatus, Hospital, HospitalAffiliation
 from notifications.models import Notification
+from payments.models import BookingPayment, PaymentStatus
 from professionals.models import ProfessionalProfile
 from professionals.views import verification_state
 from services.models import HomeCareService, ServiceCategory
@@ -48,6 +50,7 @@ from .forms import (
     UserFilterForm,
     VerificationDecisionForm,
     VerificationFilterForm,
+    PaymentFilterForm,
 )
 
 PER_PAGE = 25
@@ -76,6 +79,9 @@ def pending_badges():
         'hospitals': (Hospital.objects.filter(status=ApprovalStatus.PENDING).count()
                       + HospitalAffiliation.objects.filter(status=ApprovalStatus.PENDING).count()),
         'appointments': Appointment.objects.filter(status=AppointmentStatus.PENDING).count(),
+        'payments': BookingPayment.objects.filter(
+            status=PaymentStatus.COMPLETED, appointment__isnull=True,
+        ).count(),
     }
 
 
@@ -589,6 +595,46 @@ def notifications(request):
     return _render(request, 'administration/notifications.html', 'notifications', {
         'form': form,
         'page_obj': _paginate(request, queryset),
+    })
+
+
+# -- Booking payments --------------------------------------------------------------------
+
+
+@require_safe
+@administrator_required('payments')
+def payments(request):
+    """Booking fees paid by mobile money. Read-only: payments are what MakyPay reported."""
+    form = PaymentFilterForm(request.GET)
+    queryset = BookingPayment.objects.select_related(
+        'patient__user', 'professional__user', 'service', 'appointment',
+    ).order_by('-created_at')
+    if text := form.value('q'):
+        reference = text.strip().upper().removeprefix('EDP-').lower()
+        if len(reference) >= 4 and all(c in '0123456789abcdef' for c in reference):
+            queryset = queryset.annotate(_reference=Cast('reference', CharField())).filter(
+                Q(_reference__istartswith=reference) | Q(provider_uuid__istartswith=reference)
+            )
+        else:
+            queryset = _search(queryset, text, _prefixed('patient__user') + ['phone_number'])
+    if status := form.value('status'):
+        queryset = queryset.filter(status=status)
+    if form.value('attention'):
+        queryset = queryset.filter(status=PaymentStatus.COMPLETED, appointment__isnull=True)
+    if date_from := form.value('date_from'):
+        queryset = queryset.filter(created_at__date__gte=date_from)
+    if date_to := form.value('date_to'):
+        queryset = queryset.filter(created_at__date__lte=date_to)
+    # Sandbox (test) payments moved no money: they are listed but not counted.
+    paid = BookingPayment.objects.filter(status=PaymentStatus.COMPLETED).exclude(provider_status='sandbox')
+    return _render(request, 'administration/payments.html', 'payments', {
+        'form': form,
+        'page_obj': _paginate(request, queryset),
+        'totals': {
+            'paid_count': paid.count(),
+            'paid_amount': sum(paid.values_list('amount', flat=True)),
+            'needs_attention': paid.filter(appointment__isnull=True).count(),
+        },
     })
 
 

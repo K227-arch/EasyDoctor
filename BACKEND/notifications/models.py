@@ -16,6 +16,11 @@ class NotificationType(models.TextChoices):
     # To both
     APPOINTMENT_REMINDER = 'appointment_reminder', 'Appointment reminder'
     CANCELLED_BY_ADMINISTRATOR = 'cancelled_by_administrator', 'Appointment cancelled by administrator'
+    # Booking payments (payments app)
+    BOOKING_FEE_RECEIVED = 'booking_fee_received', 'Booking fee received'
+    PAYMENT_NEEDS_ATTENTION = 'payment_needs_attention', 'Paid booking needs attention'
+    # Chat (messaging app)
+    NEW_MESSAGE = 'new_message', 'New message'
 
 
 class NotificationQuerySet(models.QuerySet):
