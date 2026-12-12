@@ -19,4 +19,5 @@ urlpatterns = [
         views.PasswordResetConfirmView.as_view(),
         name='password-reset-confirm',
     ),
+    path('set-language/', views.set_language, name='set-language'),
 ]
