@@ -25,6 +25,11 @@ def _load_model():
     _load_attempted = True
     try:
         from transformers import M2M100ForConditionalGeneration, NllbTokenizer
+    except ImportError:
+        _load_failed = True
+        logger.info('transformers not installed — translation model unavailable, DB cache only.')
+        return
+    try:
         import torch
         token = os.environ.get('HUGGINGFACE_TOKEN', '')
         model_name = 'Sunbird/translate-nllb-1.3b-salt'
