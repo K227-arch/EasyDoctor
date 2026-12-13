@@ -2753,6 +2753,56 @@ a { text-decoration-color: rgba(var(--ed-teal-rgb), 0.6); text-underline-offset:
 .app-content .form-check-input:not(:checked) { border-color: var(--ed-muted); }
 .service-option-text { display: block; font-size: 0.8125rem; color: var(--ed-muted); }
 
+/* Booking fee: payment method choice (request appointment page) */
+.payment-methods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+.payment-method {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    background: var(--ed-white);
+    border: 1.5px solid var(--ed-line);
+    border-radius: var(--ed-radius);
+    cursor: pointer;
+    transition: border-color var(--ed-transition), box-shadow var(--ed-transition), background-color var(--ed-transition);
+}
+.payment-method:hover { border-color: var(--ed-teal); }
+.payment-method.is-selected {
+    background: var(--ed-mint);
+    border-color: var(--ed-teal);
+    box-shadow: 0 0 0 1px var(--ed-teal);
+}
+.payment-method:has(input:focus-visible) { outline: 2px solid var(--ed-teal-strong); outline-offset: 2px; }
+.payment-method-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.15rem;
+    border-radius: var(--ed-radius-sm);
+}
+/* Network colours as a cue only; the label always names the method. */
+.payment-method-icon-mtn { color: #14324A; background: #FFCB05; }
+.payment-method-icon-airtel { color: #FFFFFF; background: #E40000; }
+.payment-method-icon-insurance { color: var(--ed-white); background: var(--ed-navy); }
+.payment-method-text { display: flex; flex-direction: column; min-width: 0; }
+.payment-method-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--ed-navy); }
+.payment-method-hint { font-size: 0.8125rem; color: var(--ed-muted); }
+.payment-insurance {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: var(--ed-bg);
+    border: 1px dashed var(--ed-input-border);
+    border-radius: var(--ed-radius);
+}
+
 .current-services { margin: 0; padding: 0; list-style: none; }
 .current-services li {
     display: flex;
