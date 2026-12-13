@@ -1,10 +1,11 @@
 from django.urls import path
 
-from . import auth_views, booking_views, catalogue_views, chat_views, chatbot_views, patient_views, translation_views
+from . import auth_views, booking_views, catalogue_views, chat_views, chatbot_views, health_views, patient_views, translation_views
 
 app_name = 'api'
 
 urlpatterns = [
+    path('health/', health_views.HealthView.as_view(), name='health'),
     path('auth/me/', auth_views.MeView.as_view(), name='me'),
     path('auth/login/', auth_views.LoginView.as_view(), name='login'),
     path('auth/logout/', auth_views.LogoutView.as_view(), name='logout'),

@@ -13,6 +13,10 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
 import { TranslationProvider } from './i18n/TranslationContext.jsx';
+import { startKeepAlive } from './utils/keepAlive.js';
+
+// Ping the Render backend every 14 minutes to prevent free-tier sleep.
+startKeepAlive();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
