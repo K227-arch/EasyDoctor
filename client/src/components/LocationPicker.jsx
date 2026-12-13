@@ -4,8 +4,8 @@ import 'leaflet/dist/leaflet.css';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-// The same styles as the Django pages' picker (one shared file, not a copy).
-import '../../../FRONTEND/static/css/location-picker.css';
+// Location picker styles
+import '../styles/location-picker.css';
 
 /*
  * Map location picker, as partials/_location_picker.html and
