@@ -11,7 +11,7 @@ helpers, so the rules stay defined in one place:
   counts as verification).
 """
 
-from django.db.models import Exists, OuterRef, Prefetch
+from django.db.models import BooleanField, Case, Exists, OuterRef, Prefetch, Value, When
 
 from accounts.models import User
 from availability.models import AvailabilitySlot
@@ -20,6 +20,11 @@ from professionals.models import ProfessionalProfile
 from services.models import ProfessionalService
 from verification.models import ProfessionalVerification
 from verification.services import current_verifications
+
+# Sample and demo accounts (seed_sample_data, seed_demo_professionals) use
+# this reserved domain, which no real email can have. Real professionals are
+# listed before them; on a database without sample data nothing changes.
+SAMPLE_EMAIL_DOMAIN = '@easydoctor.test'
 
 # How many upcoming open slots each result lists.
 SLOTS_PER_PROFESSIONAL = 10
@@ -79,7 +84,12 @@ def search_professionals(*, service=None, district='', professional_title='',
         qs = qs.filter(practice_type=practice_type)
     if available or available_date:
         qs = qs.filter(Exists(_open_slots(OuterRef('pk'), available_date)))
-    return qs.order_by('user__last_name', 'user__first_name', 'pk')
+    is_sample = Case(
+        When(user__email__iendswith=SAMPLE_EMAIL_DOMAIN, then=Value(True)),
+        default=Value(False), output_field=BooleanField(),
+    )
+    # Real professionals first, then by name.
+    return qs.alias(is_sample=is_sample).order_by('is_sample', 'user__last_name', 'user__first_name', 'pk')
 
 
 def with_discovery_details(queryset, available_date=None):

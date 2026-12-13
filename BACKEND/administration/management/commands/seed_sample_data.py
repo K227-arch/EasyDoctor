@@ -49,12 +49,12 @@ PROFESSIONALS = [
       'Medical follow-up visits', 'Routine health checkups'],
      'Physician with over ten years of experience caring for adults with chronic conditions.'),
     ('Joseph', 'Okello', Title.DOCTOR, Council.UMDPC, 'UMDPC/18734',
-     'MBChB', 8, 'Wakiso', Practice.INDEPENDENT, 'verified',
+     'MBChB', 8, 'Wakiso', Practice.HOSPITAL_AFFILIATED, 'verified',
      ['General medical assessments', 'Patient consultations', 'Diabetes monitoring',
       'Hypertension follow-up', 'Recovery assessments after hospital discharge'],
-     'Family doctor offering home visits around Wakiso and Entebbe.'),
+     'Medical officer offering home visits around Wakiso and Entebbe.'),
     ('Grace', 'Atim', Title.NURSE, Council.UNMC, 'UNMC/RN/45120',
-     'Diploma in Nursing', 6, 'Kampala', Practice.INDEPENDENT, 'verified',
+     'Diploma in Nursing', 6, 'Kampala', Practice.HOSPITAL_AFFILIATED, 'verified',
      ['Wound cleaning', 'Dressing changes', 'Post-surgical wound care', 'Wound progress monitoring',
       'Blood pressure and vital signs monitoring', 'Prescribed intramuscular injections'],
      'Registered nurse specialising in wound care and post-operative support at home.'),
@@ -64,12 +64,12 @@ PROFESSIONALS = [
       'Newborn wellbeing checks'],
      'Midwife supporting mothers and newborns in the weeks after birth.'),
     ('Peter', 'Mugisha', Title.CLINICAL_OFFICER, Council.AHPC, 'AHPC/CO/11209',
-     'Diploma in Clinical Medicine and Community Health', 5, 'Jinja', Practice.INDEPENDENT, 'verified',
+     'Diploma in Clinical Medicine and Community Health', 5, 'Jinja', Practice.HOSPITAL_AFFILIATED, 'verified',
      ['Minor illness assessments', 'Medical follow-up visits', 'Diabetes monitoring',
       'Hypertension follow-up', 'Medication adherence monitoring'],
      'Clinical officer focused on chronic disease follow-up in Jinja and surroundings.'),
     ('Esther', 'Akello', Title.NURSE, Council.UNMC, 'UNMC/EN/52314',
-     'Certificate in Nursing', 3, 'Gulu', Practice.INDEPENDENT, 'verified',
+     'Certificate in Nursing', 3, 'Gulu', Practice.HOSPITAL_AFFILIATED, 'verified',
      ['Mobility and daily living assistance', 'Blood pressure and vital signs monitoring',
       'Wound cleaning', 'Dressing changes', 'Prescribed intramuscular injections'],
      'Enrolled nurse caring for elderly patients at home.'),
@@ -83,7 +83,7 @@ PROFESSIONALS = [
      ['Wound cleaning', 'Dressing changes'],
      'Recently registered nurse awaiting verification.'),
     ('Agnes', 'Nakato', Title.PHARMACIST, Council.PSU, 'PSU/P/4410',
-     'Bachelor of Pharmacy', 4, 'Wakiso', Practice.INDEPENDENT, 'rejected',
+     'Bachelor of Pharmacy', 4, 'Wakiso', Practice.HOSPITAL_AFFILIATED, 'rejected',
      ['Medication adherence monitoring', 'Medication and care plan reviews'],
      'Pharmacist offering medication reviews at home.'),
 ]
@@ -108,6 +108,10 @@ HOSPITALS = [
      'High Street, Mbarara', 'care@mbararafamily.test', '+256485000303', 'approved'),
     ('Wakiso Health Centre IV', Hospital.FacilityType.HEALTH_CENTRE_IV, 'Wakiso',
      'Wakiso Town Council', 'admin@wakisohc4.test', '+256414000404', 'pending'),
+    ('Jinja Town Medical Centre', Hospital.FacilityType.HEALTH_CENTRE_IV, 'Jinja',
+     'Main Street, Jinja', 'info@jinjatownmedical.test', '+256434000505', 'approved'),
+    ('Gulu Community Hospital', Hospital.FacilityType.GENERAL_HOSPITAL, 'Gulu',
+     'Pece Road, Gulu', 'info@gulucommunity.test', '+256471000606', 'approved'),
 ]
 
 # (professional last name, hospital, position, department, years ago, status)
@@ -116,6 +120,10 @@ AFFILIATIONS = [
     ('Nabirye', 'Mukono Community Hospital', 'Senior Midwife', 'Maternity', 4, 'approved'),
     ('Tumusiime', 'Mbarara Family Clinic', 'Paediatrician', 'Paediatrics', 3, 'approved'),
     ('Ssemakula', 'Wakiso Health Centre IV', 'Ward Nurse', 'Surgical Ward', 1, 'pending'),
+    ('Okello', 'Kampala City Hospital', 'Medical Officer', 'Outpatients', 5, 'approved'),
+    ('Atim', 'Kampala City Hospital', 'Nursing Officer', 'Surgical Ward', 4, 'approved'),
+    ('Mugisha', 'Jinja Town Medical Centre', 'Clinical Officer', 'Outpatients', 3, 'approved'),
+    ('Akello', 'Gulu Community Hospital', 'Enrolled Nurse', 'General Ward', 2, 'approved'),
 ]
 
 # Sample visit prices in UGX, by catalogue category. Only services without a

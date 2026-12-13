@@ -54,6 +54,13 @@ const CATEGORY_PHOTOS = {
   'elderly care and routine checkups': { ...PHOTOS.elderlyCare, position: '50% 40%' },
   'wound care and dressing': { ...PHOTOS.woundDressing, position: '50% 50%' },
   injections: { ...PHOTOS.injection, position: '50% 45%' },
+  'chronic disease follow-up': { ...PHOTOS.homeVisit, position: '50% 30%' },
+  'paediatric care': { ...PHOTOS.newbornCare, position: '50% 35%' },
+  // The three below reuse a photo from another card, cropped differently and
+  // never on the same grid row. Swap in a dedicated photo when one exists.
+  'general consultations': { ...PHOTOS.maternalCare, position: '30% 20%' },
+  'clinical procedures': { ...PHOTOS.woundDressing, position: '25% 60%' },
+  'post-discharge reviews': { ...PHOTOS.elderlyCare, position: '70% 30%' },
 };
 
 export function categoryPhoto(name) {
