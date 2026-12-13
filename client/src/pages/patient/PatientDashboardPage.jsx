@@ -99,6 +99,7 @@ function UpcomingVisits({ visits }) {
  * the same counts and visits as the old Django page.
  */
 export default function PatientDashboardPage() {
+  const { t } = useT();
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -124,9 +125,9 @@ export default function PatientDashboardPage() {
     <PatientLayout
       active="overview"
       title="Overview | EasyDoctor"
-      pageTitle="Overview"
-      heading={`Welcome, ${user.first_name}`}
-      intro={<p className="app-page-intro">Your home visits at a glance.</p>}
+      pageTitle={t('Overview')}
+      heading={`${t('Welcome')}, ${user.first_name}`}
+      intro={<p className="app-page-intro">{t('Your home visits at a glance.')}</p>}
       actions={<BookButton className="overview-book" />}
     >
       {data && (
@@ -134,7 +135,7 @@ export default function PatientDashboardPage() {
           {!data.has_profile && (
             <div className="notice">
               <i className="bi bi-info-circle" aria-hidden="true"></i>
-              <p className="mb-0">Please <a href="/patient/profile/">complete your profile</a> with your district before requesting appointments.</p>
+              <p className="mb-0">{t('Please complete your profile with your district before requesting appointments.')}</p>
             </div>
           )}
           <StatsStrip stats={data.stats} />

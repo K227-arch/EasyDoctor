@@ -55,6 +55,7 @@ class User(AbstractUser):
             ('lug', 'Luganda'),
             ('nyn', 'Runyankole'),
             ('teo', 'Ateso'),
+            ('swa', 'Swahili'),
         ],
         default='eng',
     )

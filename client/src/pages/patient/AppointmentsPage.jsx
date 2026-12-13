@@ -4,6 +4,7 @@ import { api, ApiError, loginUrl, postToPage } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import AppLink from '../../components/AppLink.jsx';
 import Reveal from '../../components/Reveal.jsx';
+import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
 import ForbiddenPage from '../ForbiddenPage.jsx';
 
@@ -49,6 +50,7 @@ function lifecycle(a) {
 const STEP_ICON = { done: 'bi-check-lg', stopped: 'bi-x-lg' };
 
 function Lifecycle({ appointment }) {
+  const { t } = useT();
   const steps = lifecycle(appointment);
   return (
     <ol className="lifecycle" aria-label="Appointment progress">
@@ -59,7 +61,7 @@ function Lifecycle({ appointment }) {
             {STEP_ICON[step.state] && <i className={`bi ${STEP_ICON[step.state]}`}></i>}
           </span>
           <span className="lifecycle-label">
-            {step.label}
+            {t(step.label)}
             {step.detail && <span className="lifecycle-detail">{step.detail}</span>}
           </span>
           {index < steps.length - 1 && <span className="lifecycle-line" aria-hidden="true"></span>}
@@ -71,6 +73,7 @@ function Lifecycle({ appointment }) {
 
 /* The cancel form, opened inside the card (reason optional, as before). */
 function CancelForm({ appointment, onCancelled, onClose }) {
+  const { t } = useT();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const fieldId = `reason-${appointment.id}`;
@@ -86,19 +89,20 @@ function CancelForm({ appointment, onCancelled, onClose }) {
   };
   return (
     <form className="appt-cancel" onSubmit={submit}>
-      <p className="appt-cancel-title">Cancel this appointment?</p>
-      <label className="form-label" htmlFor={fieldId}>Reason <span className="text-muted-ed fw-normal">(optional)</span></label>
+      <p className="appt-cancel-title">{t('Cancel this appointment?')}</p>
+      <label className="form-label" htmlFor={fieldId}>{t('Reason')} <span className="text-muted-ed fw-normal">{t('(optional)')}</span></label>
       <textarea className="form-control" id={fieldId} rows="2" maxLength={1000} value={reason}
                 onChange={(event) => setReason(event.target.value)} autoFocus />
       <div className="appt-cancel-actions">
-        <button type="button" className="btn btn-ed-outline btn-sm" onClick={onClose}>Keep appointment</button>
-        <button type="submit" className="btn btn-danger btn-sm" disabled={busy}>Cancel appointment</button>
+        <button type="button" className="btn btn-ed-outline btn-sm" onClick={onClose}>{t('Keep appointment')}</button>
+        <button type="submit" className="btn btn-danger btn-sm" disabled={busy}>{t('Cancel appointment')}</button>
       </div>
     </form>
   );
 }
 
 function AppointmentCard({ appointment: a, highlighted, onChanged }) {
+  const { t } = useT();
   const [cancelling, setCancelling] = useState(false);
   return (
     <article className={`ed-card appt-card${highlighted ? ' is-highlighted' : ''}`} id={`appointment-${a.id}`}>
@@ -133,7 +137,7 @@ function AppointmentCard({ appointment: a, highlighted, onChanged }) {
         <CancelForm appointment={a} onClose={() => setCancelling(false)} onCancelled={() => { setCancelling(false); onChanged(); }} />
       ) : (
         <div className="appointment-actions">
-          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setCancelling(true)}>Cancel appointment</button>
+          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setCancelling(true)}>{t('Cancel appointment')}</button>
         </div>
       ))}
     </article>
@@ -147,6 +151,7 @@ function AppointmentCard({ appointment: a, highlighted, onChanged }) {
  * uses the old page's POST endpoint.
  */
 export default function AppointmentsPage() {
+  const { t } = useT();
   const { refresh } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -186,23 +191,23 @@ export default function AppointmentsPage() {
     <PatientLayout
       active="appointments"
       title="My Appointments | EasyDoctor"
-      pageTitle="My Appointments"
-      heading="My appointments"
-      intro={<p className="app-page-intro">Your home visit requests and where each one is.</p>}
-      actions={<AppLink className="btn btn-ed-primary" href={FIND_URL}><i className="bi bi-plus-lg" aria-hidden="true"></i> New request</AppLink>}
+      pageTitle={t('My Appointments')}
+      heading={t('My appointments')}
+      intro={<p className="app-page-intro">{t('Your home visit requests and where each one is.')}</p>}
+      actions={<AppLink className="btn btn-ed-primary" href={FIND_URL}><i className="bi bi-plus-lg" aria-hidden="true"></i> {t('New request')}</AppLink>}
     >
       {data && data.needs_profile && (
         <div className="notice">
           <i className="bi bi-info-circle" aria-hidden="true"></i>
-          <p className="mb-0">Please <a href="/patient/profile/">complete your profile</a> before managing appointments.</p>
+          <p className="mb-0">{t('Please complete your profile before managing appointments.')}</p>
         </div>
       )}
       {data && !data.needs_profile && (
         <>
           {data.status && (
             <p className="appt-filter">
-              <span>{`Showing ${data.status} appointments`}</span>
-              <AppLink className="small-link" href={PAGE_URL}>Show all</AppLink>
+              <span>{`${t('Showing')} ${data.status} ${t('appointments.')}`}</span>
+              <AppLink className="small-link" href={PAGE_URL}>{t('Show all')}</AppLink>
             </p>
           )}
           {data.appointments.length ? (
@@ -216,7 +221,7 @@ export default function AppointmentsPage() {
           ) : (
             <div className="empty-state">
               <i className="bi bi-calendar2" aria-hidden="true"></i>
-              <p className="mb-3">{data.status ? `You have no ${data.status} appointments.` : 'You have not requested any appointments yet.'}</p>
+              <p className="mb-3">{data.status ? `${t('You have no')} ${data.status} ${t('appointments.')}` : t('You have not requested any appointments yet.')}</p>
               <AppLink className="btn btn-ed-primary btn-sm" href={FIND_URL}>Find a professional</AppLink>
             </div>
           )}

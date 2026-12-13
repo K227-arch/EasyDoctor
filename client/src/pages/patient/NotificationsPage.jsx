@@ -67,6 +67,7 @@ function appointmentUrl(notification) {
 }
 
 function NotificationRow({ notification: n, now, onOpen }) {
+  const { t } = useT();
   const type = TYPES[n.type] || { ...FALLBACK_TYPE, title: n.title };
   const created = new Date(n.created_at);
   const href = appointmentUrl(n);
@@ -75,7 +76,7 @@ function NotificationRow({ notification: n, now, onOpen }) {
       <span className={`notif-icon notif-icon-${type.tone}`} aria-hidden="true"><i className={`bi ${type.icon}`}></i></span>
       <span className="notif-main">
         <span className="notif-title">
-          {!n.is_read && <span className="visually-hidden">Unread: </span>}{type.title}
+          {!n.is_read && <span className="visually-hidden">Unread: </span>}{t(type.title)}
         </span>
         <span className="notif-summary">{summary(n)}</span>
       </span>
@@ -103,15 +104,17 @@ function NotificationRow({ notification: n, now, onOpen }) {
 }
 
 function CaughtUp() {
+  const { t } = useT();
   return (
     <div className="empty-state">
       <i className="bi bi-bell" aria-hidden="true"></i>
-      <h2 className="empty-state-title mb-0">You&apos;re all caught up</h2>
+      <h2 className="empty-state-title mb-0">{t("You're all caught up")}</h2>
     </div>
   );
 }
 
 function Pagination({ page, search }) {
+  const { t } = useT();
   if (page.num_pages <= 1) return null;
   const pageLink = (number) => {
     const params = new URLSearchParams(search);
@@ -121,9 +124,9 @@ function Pagination({ page, search }) {
   return (
     <nav aria-label="Notification pages">
       <ul className="pagination justify-content-center mt-4">
-        {page.previous_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.previous_page_number)}>Newer</Link></li>}
+        {page.previous_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.previous_page_number)}>{t('Newer')}</Link></li>}
         <li className="page-item disabled"><span className="page-link">{`Page ${page.number} of ${page.num_pages}`}</span></li>
-        {page.next_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.next_page_number)}>Older</Link></li>}
+        {page.next_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.next_page_number)}>{t('Older')}</Link></li>}
       </ul>
     </nav>
   );
@@ -222,8 +225,8 @@ export default function NotificationsPage() {
           {data.page.results.length ? (
             <div className="ed-card notif-card">
               {groups.map((group) => (
-                <section key={group.label} className="notif-group" aria-label={group.label}>
-                  <h2 className="notif-group-heading">{group.label}</h2>
+                <section key={group.label} className="notif-group" aria-label={t(group.label)}>
+                  <h2 className="notif-group-heading">{t(group.label)}</h2>
                   <ul className="notif-list">
                     {group.items.map((n) => <NotificationRow key={n.id} notification={n} now={now} onOpen={open} />)}
                   </ul>

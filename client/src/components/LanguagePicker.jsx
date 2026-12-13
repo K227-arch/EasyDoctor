@@ -16,7 +16,7 @@ export default function LanguagePicker() {
     setMessage('');
     // Invalidate the localStorage cache for the old language so the new one is fetched fresh
     try {
-      localStorage.removeItem('ed_translations_' + user.preferred_language);
+      localStorage.removeItem('ed_translations_' + lang);
     } catch { /* ignore */ }
     try {
       await fetch('/api/accounts/set-language/', {

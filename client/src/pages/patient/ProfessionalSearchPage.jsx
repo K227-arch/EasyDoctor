@@ -5,6 +5,7 @@ import AppLink from '../../components/AppLink.jsx';
 import FormField, { FormErrors, initialValues, Widget } from '../../components/FormField.jsx';
 import ProfessionalAvatar from '../../components/ProfessionalAvatar.jsx';
 import { useCollapse } from '../../hooks/bootstrap.js';
+import { useT } from '../../i18n/TranslationContext.jsx';
 import PatientLayout from '../../layouts/PatientLayout.jsx';
 import ForbiddenPage from '../ForbiddenPage.jsx';
 
@@ -62,6 +63,7 @@ function StarRating({ rating = null, count = 0 }) {
 
 /* One result card, as in patients/professional_search.html. */
 function ProfessionalCard({ professional: p }) {
+  const { t } = useT();
   // Each text is one string (one text node), as the template renders it,
   // so the browser lays the letters out exactly the same.
   const title = `${p.professional_title} · ${p.qualification}`;
@@ -74,7 +76,7 @@ function ProfessionalCard({ professional: p }) {
         <div className="professional-card-body">
           <div className="professional-card-heading">
             <h2 className="professional-name" title={p.full_name}>{p.full_name}</h2>
-            <span className="ed-status ed-status-success">Verified</span>
+            <span className="ed-status ed-status-success">{t('Verified')}</span>
           </div>
           <p className="professional-title" title={title}>{title}</p>
           <StarRating rating={p.rating ?? null} count={p.review_count ?? 0} />
@@ -83,7 +85,7 @@ function ProfessionalCard({ professional: p }) {
             <li><i className="bi bi-geo-alt" aria-hidden="true"></i><span title={p.district}>{p.district}</span></li>
             <li><i className="bi bi-hospital" aria-hidden="true"></i><span title={practice}>{practice}</span></li>
             {p.next_slot && (
-              <li className="professional-next-slot"><i className="bi bi-calendar2-check" aria-hidden="true"></i><span>{`Next slot ${p.next_slot.date}, ${p.next_slot.start_time}`}</span></li>
+              <li className="professional-next-slot"><i className="bi bi-calendar2-check" aria-hidden="true"></i><span>{`${t('Next slot')} ${p.next_slot.date}, ${p.next_slot.start_time}`}</span></li>
             )}
           </ul>
           <a className="btn btn-ed-primary btn-sm professional-card-link" href={`/patient/professionals/${p.id}/`}>
@@ -96,6 +98,7 @@ function ProfessionalCard({ professional: p }) {
 }
 
 function Pagination({ page, search }) {
+  const { t } = useT();
   if (page.num_pages <= 1) return null;
   // {% querystring page=N %}: the current query with only the page changed.
   const pageLink = (number) => {
@@ -106,9 +109,9 @@ function Pagination({ page, search }) {
   return (
     <nav aria-label="Results pages">
       <ul className="pagination justify-content-center mt-4">
-        {page.previous_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.previous_page_number)}>Previous</Link></li>}
+        {page.previous_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.previous_page_number)}>{t('Previous')}</Link></li>}
         <li className="page-item disabled"><span className="page-link">{`Page ${page.number} of ${page.num_pages}`}</span></li>
-        {page.next_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.next_page_number)}>Next</Link></li>}
+        {page.next_page_number && <li className="page-item"><Link className="page-link" to={pageLink(page.next_page_number)}>{t('Next')}</Link></li>}
       </ul>
     </nav>
   );
@@ -116,18 +119,20 @@ function Pagination({ page, search }) {
 
 /* "25 verified professionals" (and "Clear all" when filtered), in the toolbar. */
 function ResultsCount({ data }) {
+  const { t } = useT();
   const { page, filters_applied: filtersApplied } = data;
-  if (page === null) return <p className="results-count mb-0" role="status">Check your filters</p>;
+  if (page === null) return <p className="results-count mb-0" role="status">{t('Check your filters')}</p>;
   const count = page.count;
   return (
     <p className="results-count mb-0" role="status">
       <span>{`${count} verified professional${plural(count)}${filtersApplied ? ` match${count === 1 ? 'es' : ''} your filters` : ''}`}</span>
-      {filtersApplied && <AppLink className="results-clear" href={PAGE_URL}>Clear all</AppLink>}
+      {filtersApplied && <AppLink className="results-clear" href={PAGE_URL}>{t('Clear all')}</AppLink>}
     </p>
   );
 }
 
 function Results({ data, search }) {
+  const { t } = useT();
   const { page, filters_applied: filtersApplied } = data;
   if (page === null) {
     return <div className="alert alert-warning" role="alert">Please correct the highlighted filters to see results.</div>;
@@ -143,13 +148,13 @@ function Results({ data, search }) {
           <i className="bi bi-person-heart" aria-hidden="true"></i>
           {filtersApplied ? (
             <>
-              <h2 className="empty-state-title">No professionals match your search</h2>
+              <h2 className="empty-state-title">{t('No professionals match your search')}</h2>
               <p>No verified professionals match these filters. Try a different name, or remove a filter to see more.</p>
-              <AppLink className="btn btn-ed-outline btn-sm" href={PAGE_URL}>Clear all filters</AppLink>
+              <AppLink className="btn btn-ed-outline btn-sm" href={PAGE_URL}>{t('Clear all filters')}</AppLink>
             </>
           ) : (
             <>
-              <h2 className="empty-state-title">No professionals available yet</h2>
+              <h2 className="empty-state-title">{t('No professionals available yet')}</h2>
               <p className="mb-0">Verified professionals will appear here as they join EasyDoctor. Please check back soon.</p>
             </>
           )}
@@ -171,6 +176,7 @@ function Results({ data, search }) {
  * its own hooks attach Bootstrap's collapse to the panel element that exists.
  */
 function SearchForm({ data, onSearch, onClose }) {
+  const { t } = useT();
   const { form } = data;
   const { fields } = form;
   const [values, setValues] = useState(() => initialValues(form));
@@ -210,12 +216,12 @@ function SearchForm({ data, onSearch, onClose }) {
           <Widget field={fields.q} value={values.q} onChange={onChange} />
         </div>
         <button type="submit" className="btn btn-ed-primary search-submit">
-          <i className="bi bi-search d-sm-none" aria-hidden="true"></i><span className="d-none d-sm-inline">Search</span><span className="visually-hidden d-sm-none">Search</span>
+          <i className="bi bi-search d-sm-none" aria-hidden="true"></i><span className="d-none d-sm-inline">{t('Search')}</span><span className="visually-hidden d-sm-none">{t('Search')}</span>
         </button>
         <button type="button" className="filter-toggle" data-bs-toggle="collapse" data-bs-target="#filterPanel"
                 aria-controls="filterPanel" aria-expanded={panelOpen ? 'true' : 'false'}>
           <i className="bi bi-funnel" aria-hidden="true"></i>
-          <span className="filter-toggle-label">Filters</span>
+          <span className="filter-toggle-label">{t('Filters')}</span>
           {data.active_filter_count > 0 && (
             <span className="filter-toggle-badge">{data.active_filter_count}<span className="visually-hidden"> active</span></span>
           )}
@@ -257,6 +263,7 @@ function SearchForm({ data, onSearch, onClose }) {
 }
 
 export default function ProfessionalSearchPage() {
+  const { t } = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -297,7 +304,7 @@ export default function ProfessionalSearchPage() {
     <PatientLayout
       active="professionals"
       title="Find Professionals | EasyDoctor"
-      pageTitle="Find Professionals"
+      pageTitle={t('Find Professionals')}
     >
       <h1 className="visually-hidden">Find a healthcare professional</h1>
       <div className="notice deposit-notice">
@@ -311,7 +318,7 @@ export default function ProfessionalSearchPage() {
             {!searchOpen && (
               <button type="button" className="btn btn-ed-primary search-open" aria-controls="professionalSearch"
                       aria-expanded="false" onClick={() => setSearchOpen(true)}>
-                <i className="bi bi-search" aria-hidden="true"></i> Search
+                <i className="bi bi-search" aria-hidden="true"></i> {t('Search')}
                 {data.active_filter_count > 0 && <span className="search-open-badge">{data.active_filter_count}<span className="visually-hidden"> filters active</span></span>}
               </button>
             )}
