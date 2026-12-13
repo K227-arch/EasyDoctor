@@ -1,5 +1,4 @@
 # ---- EasyDoctor Django backend ----
-# Root-level Dockerfile for Render (builds from BACKEND/)
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -12,6 +11,15 @@ COPY BACKEND/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY BACKEND/ .
+
+# Use a dummy secret key just for collectstatic — real key comes from env at runtime
+ENV DJANGO_SECRET_KEY=build-time-placeholder \
+    DJANGO_DEBUG=False \
+    DB_HOST=localhost \
+    DB_PORT=5432 \
+    DB_NAME=placeholder \
+    DB_USER=placeholder \
+    DB_PASSWORD=placeholder
 
 RUN python manage.py collectstatic --noinput || true
 
