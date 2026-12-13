@@ -3,7 +3,7 @@
 // unchanged from the Django static folder (one shared file, not a copy).
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.min.css';
-import '../../FRONTEND/static/css/easydoctor.css';
+import './styles/easydoctor.css';
 // Bootstrap's own JavaScript; importing it turns on its data-bs-* handlers.
 import 'bootstrap';
 
