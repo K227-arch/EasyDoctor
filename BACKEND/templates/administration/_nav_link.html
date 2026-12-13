@@ -1,0 +1,5 @@
+{# One sidebar link. key, url_name, icon, label; optional badge (count) and badge_label. #}
+<a class="app-nav-link {% if active_nav == key %}active{% endif %}" href="{% url url_name %}" {% if active_nav == key %}aria-current="page"{% endif %}>
+    <i class="bi {{ icon }}" aria-hidden="true"></i> {{ label }}
+    {% if badge %}<span class="app-nav-badge">{{ badge }}<span class="visually-hidden"> {{ badge_label }}</span></span>{% endif %}
+</a>

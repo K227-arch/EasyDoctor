@@ -1,4 +1,5 @@
 import { useT } from '../i18n/TranslationContext.jsx';
+import { LOGO_MARK } from '../assets/images/index.js';
 import AppLink from './AppLink.jsx';
 
 /* The public site footer, as partials/_footer.html. */
@@ -10,7 +11,7 @@ export default function Footer() {
         <div className="row g-4 g-lg-5">
           <div className="col-lg-4">
             <a className="brand brand-light mb-3" href="/">
-              <img src="/static/images/logo-mark.svg" alt="" width="36" height="36" />
+              <img src={LOGO_MARK} alt="" width="36" height="36" />
               <span>EasyDoctor</span>
             </a>
             <p className="footer-text">

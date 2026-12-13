@@ -10,6 +10,7 @@ from datetime import date, time, timedelta
 from io import BytesIO
 from unittest import mock
 
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -20,7 +21,8 @@ from accounts.models import User
 from appointments.models import Appointment, AppointmentStatus, CancelledBy
 from appointments.services import accept_appointment, request_appointment
 from availability.models import AvailabilitySlot, kampala_now
-from hospitals.models import Hospital, HospitalAffiliation
+from hospitals.models import ApprovalStatus, Hospital, HospitalAffiliation
+from hospitals.testing import approve_affiliation
 from notifications.models import Notification, NotificationType
 from patients.models import PatientProfile
 from services.models import HomeCareService, ProfessionalService
@@ -59,6 +61,10 @@ def png_upload(name='photo.png'):
 
 
 class ProfessionalDashboardTestCase(TestCase):
+    # Whether the signed-in professional gets an approved hospital affiliation
+    # (needed to be bookable). The affiliation tests start without one.
+    pro_affiliated = True
+
     def setUp(self):
         reviewer = User.objects.create_user(
             'reviewer@example.com', None, first_name='R', last_name='Viewer',
@@ -67,7 +73,7 @@ class ProfessionalDashboardTestCase(TestCase):
         reviewer.user_permissions.add(Permission.objects.get(codename='review_professionalverification'))
         self.reviewer = User.objects.get(pk=reviewer.pk)
 
-        self.pro = self.make_professional('Akello')
+        self.pro = self.make_professional('Akello', affiliated=self.pro_affiliated)
         self.user = self.pro.user
         self.client.force_login(self.user)
         self.patient = self.make_patient('Amina')
@@ -83,7 +89,8 @@ class ProfessionalDashboardTestCase(TestCase):
         PatientProfile.objects.create(user=user, district='Kampala', address='Plot 4, Kira Road')
         return user
 
-    def make_professional(self, last_name, *, verify=True, services=('Dressing changes',), slots=2):
+    def make_professional(self, last_name, *, verify=True, services=('Dressing changes',), slots=2,
+                          affiliated=True):
         n = next(_counter)
         user = User.objects.create_user(
             f'{last_name.lower()}{n}@example.com', PASSWORD, first_name='Grace', last_name=last_name,
@@ -97,6 +104,8 @@ class ProfessionalDashboardTestCase(TestCase):
         )
         for name in services:
             ProfessionalService.objects.create(professional=profile, service=service(name))
+        if affiliated:
+            approve_affiliation(profile)
         if verify:
             self.verify(profile)
         for i in range(slots):
@@ -284,7 +293,6 @@ class ProfileTests(ProfessionalDashboardTestCase):
         data = {
             'bio': 'Home nursing for older adults.', 'qualification': 'BSc Nursing',
             'years_of_experience': 8, 'district': 'Wakiso', 'address': 'Plot 9',
-            'practice_type': ProfessionalProfile.PracticeType.INDEPENDENT,
             'phone_number': '0772 123 456',
         }
         data.update(changes)
@@ -298,6 +306,19 @@ class ProfileTests(ProfessionalDashboardTestCase):
         self.assertEqual((self.pro.bio, self.pro.qualification, self.pro.years_of_experience, self.pro.district),
                          ('Home nursing for older adults.', 'BSc Nursing', 8, 'Wakiso'))
         self.assertEqual(self.user.phone_number, '+256772123456')
+
+    def test_practice_type_is_not_editable_and_existing_value_is_kept(self):
+        affiliations_before = list(self.pro.hospital_affiliations.values_list('pk', 'status'))
+        response = self.client.get(self.url)
+        self.assertNotIn('practice_type', response.context['profile_form'].fields)
+        self.assertNotContains(response, 'name="practice_type"')
+        self.client.post(self.url, self.data(
+            practice_type=ProfessionalProfile.PracticeType.HOSPITAL_AFFILIATED,
+        ))
+        self.pro.refresh_from_db()
+        # The legacy value is neither changed nor deleted, and affiliations are untouched.
+        self.assertEqual(self.pro.practice_type, ProfessionalProfile.PracticeType.INDEPENDENT)
+        self.assertEqual(list(self.pro.hospital_affiliations.values_list('pk', 'status')), affiliations_before)
 
     def test_registration_details_and_role_cannot_be_changed(self):
         before = (self.pro.registration_number, self.pro.professional_council, self.pro.professional_title)
@@ -614,6 +635,7 @@ class NotificationTests(ProfessionalDashboardTestCase):
 
 class AffiliationTests(ProfessionalDashboardTestCase):
     url = reverse('professionals:affiliations')
+    pro_affiliated = False
 
     def test_affiliations_are_shown_with_their_status(self):
         hospital = Hospital.objects.create(
@@ -641,9 +663,12 @@ class AffiliationTests(ProfessionalDashboardTestCase):
         affiliation.refresh_from_db()
         self.assertEqual(affiliation.status, 'pending')
 
-    def test_independent_professional_without_affiliations(self):
+    def test_professional_without_affiliations(self):
         response = self.client.get(self.url)
         self.assertContains(response, 'You have no hospital affiliations')
+        # Having no affiliation is not presented as an eligible alternative.
+        self.assertNotContains(response, 'independent')
+        self.assertContains(response, 'at least one affiliation with an approved hospital')
 
     def test_other_professionals_affiliations_are_not_shown(self):
         hospital = Hospital.objects.create(
@@ -656,3 +681,206 @@ class AffiliationTests(ProfessionalDashboardTestCase):
             position='Nurse', start_date=date(2023, 3, 1),
         )
         self.assertNotContains(self.client.get(self.url), 'Kibuli Hospital')
+
+
+class AffiliationRequestTests(ProfessionalDashboardTestCase):
+    """Professionals request affiliations; only administrators decide them."""
+
+    url = reverse('professionals:affiliations')
+    pro_affiliated = False
+
+    def setUp(self):
+        super().setUp()
+        self.mengo = self.make_hospital('Mengo Hospital')
+        self.nsambya = self.make_hospital('Nsambya Hospital')
+
+    def make_hospital(self, name, status=ApprovalStatus.APPROVED):
+        n = next(_counter)
+        return Hospital.objects.create(
+            name=name, facility_type=Hospital.FacilityType.GENERAL_HOSPITAL,
+            email=f'info{n}@example-hospital.ug', phone_number='+256414123456',
+            district='Kampala', address=f'{name} Road', status=status,
+        )
+
+    def request(self, client=None, **changes):
+        data = {'hospital': self.mengo.pk, 'position': 'Ward Nurse', 'department': 'Surgery',
+                'start_date': '2023-03-01'}
+        data.update(changes)
+        return (client or self.client).post(self.url, data)
+
+    def make_admin(self):
+        admin = User.objects.create_superuser('admin@example.com', PASSWORD, first_name='Ada', last_name='Admin')
+        return admin
+
+    # -- the request form -----------------------------------------------------
+
+    def test_form_offers_only_approved_hospitals(self):
+        self.make_hospital('Pending Clinic', ApprovalStatus.PENDING)
+        self.make_hospital('Rejected Clinic', ApprovalStatus.REJECTED)
+        response = self.client.get(self.url)
+        self.assertEqual(
+            {h.name for h in response.context['form'].fields['hospital'].queryset},
+            {'Mengo Hospital', 'Nsambya Hospital'},
+        )
+        self.assertContains(response, 'name="hospital"')
+        self.assertNotContains(response, 'Pending Clinic')
+        self.assertNotContains(response, 'Rejected Clinic')
+        self.assertNotContains(response, 'name="status"')
+        self.assertNotContains(response, 'name="professional"')
+
+    def test_request_creates_a_pending_affiliation(self):
+        response = self.request()
+        self.assertRedirects(response, self.url)
+        affiliation = HospitalAffiliation.objects.get()
+        self.assertEqual(
+            (affiliation.professional, affiliation.hospital, affiliation.position,
+             affiliation.department, affiliation.start_date, affiliation.status),
+            (self.pro, self.mengo, 'Ward Nurse', 'Surgery', date(2023, 3, 1), ApprovalStatus.PENDING),
+        )
+        page = self.client.get(self.url)
+        self.assertContains(page, 'Waiting for review by EasyDoctor.')
+
+    def test_department_is_optional(self):
+        self.request(department='')
+        self.assertEqual(HospitalAffiliation.objects.get().department, '')
+
+    def test_position_hospital_and_start_date_are_required(self):
+        response = self.request(hospital='', position='', start_date='')
+        self.assertEqual(response.status_code, 200)
+        for field in ('hospital', 'position', 'start_date'):
+            self.assertIn(field, response.context['form'].errors)
+        self.assertFalse(HospitalAffiliation.objects.exists())
+
+    def test_start_date_cannot_be_in_the_future(self):
+        response = self.request(start_date=(kampala_now().date() + timedelta(days=3)).isoformat())
+        self.assertIn('start_date', response.context['form'].errors)
+        self.assertFalse(HospitalAffiliation.objects.exists())
+
+    def test_unapproved_hospitals_cannot_be_requested(self):
+        for status in (ApprovalStatus.PENDING, ApprovalStatus.REJECTED):
+            hospital = self.make_hospital(f'{status} Clinic', status)
+            response = self.request(hospital=hospital.pk)
+            self.assertIn('hospital', response.context['form'].errors)
+        self.assertFalse(HospitalAffiliation.objects.exists())
+
+    def test_status_and_professional_cannot_be_chosen(self):
+        other = self.make_professional('Mugisha', affiliated=False)
+        self.request(status=ApprovalStatus.APPROVED, professional=other.pk, professional_id=other.pk)
+        affiliation = HospitalAffiliation.objects.get()
+        self.assertEqual(affiliation.professional, self.pro)
+        self.assertEqual(affiliation.status, ApprovalStatus.PENDING)
+        self.assertFalse(other.hospital_affiliations.exists())
+
+    # -- duplicates and reapplying --------------------------------------------
+
+    def test_duplicate_pending_request_is_refused(self):
+        self.request()
+        response = self.request(position='Senior Nurse')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'You already have a pending affiliation request with this hospital.')
+        self.assertEqual(HospitalAffiliation.objects.count(), 1)
+        # A different hospital is a separate request.
+        self.request(hospital=self.nsambya.pk)
+        self.assertEqual(HospitalAffiliation.objects.count(), 2)
+
+    def test_approved_affiliation_cannot_be_requested_again(self):
+        HospitalAffiliation.objects.create(
+            hospital=self.mengo, professional=self.pro, position='Nurse',
+            start_date=date(2022, 1, 1), status=ApprovalStatus.APPROVED,
+        )
+        response = self.request()
+        self.assertContains(response, 'You already have an approved affiliation with this hospital.')
+        self.assertEqual(HospitalAffiliation.objects.count(), 1)
+
+    def test_professional_can_apply_again_after_rejection(self):
+        rejected = HospitalAffiliation.objects.create(
+            hospital=self.mengo, professional=self.pro, position='Nurse',
+            start_date=date(2022, 1, 1), status=ApprovalStatus.REJECTED,
+        )
+        self.assertContains(self.client.get(self.url), 'You can send a new request for this hospital.')
+        self.assertRedirects(self.request(), self.url)
+        self.assertEqual(
+            sorted(self.pro.hospital_affiliations.values_list('status', flat=True)),
+            [ApprovalStatus.PENDING, ApprovalStatus.REJECTED],
+        )
+        rejected.refresh_from_db()
+        self.assertEqual(rejected.status, ApprovalStatus.REJECTED)  # history is kept
+        # ...but only one new pending request at a time.
+        self.request()
+        self.assertEqual(self.pro.hospital_affiliations.filter(status=ApprovalStatus.PENDING).count(), 1)
+
+    # -- access -----------------------------------------------------------------
+
+    def test_other_roles_and_visitors_cannot_request(self):
+        self.client.logout()
+        response = self.request()
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('accounts:login'), response['Location'])
+        self.client.force_login(self.patient)
+        self.assertEqual(self.request().status_code, 403)
+        self.assertFalse(HospitalAffiliation.objects.exists())
+
+    def test_professional_cannot_approve_or_reject_their_own_request(self):
+        self.request()
+        affiliation = HospitalAffiliation.objects.get()
+        review = reverse('administration:affiliation-review', args=[affiliation.pk])
+        for action in ('approve', 'reject'):
+            response = self.client.post(review, {'action': action})
+            self.assertIn(response.status_code, (302, 403))
+            affiliation.refresh_from_db()
+            self.assertEqual(affiliation.status, ApprovalStatus.PENDING)
+        # The Django admin is closed to them too.
+        admin_url = reverse('admin:hospitals_hospitalaffiliation_change', args=[affiliation.pk])
+        self.client.post(admin_url, {'status': ApprovalStatus.APPROVED})
+        affiliation.refresh_from_db()
+        self.assertEqual(affiliation.status, ApprovalStatus.PENDING)
+        self.assertFalse(LogEntry.objects.exists())
+
+    # -- administrator decisions ------------------------------------------------
+
+    def test_administrator_approval_is_logged_and_makes_the_affiliation_count(self):
+        from professionals.eligibility import check_eligibility
+
+        self.request()
+        affiliation = HospitalAffiliation.objects.get()
+        self.assertFalse(check_eligibility(self.pro).affiliated)
+        admin = self.make_admin()
+        self.client.force_login(admin)
+        self.client.post(reverse('administration:affiliation-review', args=[affiliation.pk]), {'action': 'approve'})
+        affiliation.refresh_from_db()
+        self.assertEqual(affiliation.status, ApprovalStatus.APPROVED)
+        entry = LogEntry.objects.get(object_id=str(affiliation.pk))
+        self.assertEqual((entry.user, entry.change_message), (admin, 'Approved affiliation request.'))
+        eligibility = check_eligibility(self.pro)
+        self.assertTrue(eligibility.affiliated)
+        self.assertTrue(eligibility.eligible)
+
+    def test_administrator_rejection_is_logged_and_professional_may_reapply(self):
+        self.request()
+        affiliation = HospitalAffiliation.objects.get()
+        admin = self.make_admin()
+        self.client.force_login(admin)
+        self.client.post(reverse('administration:affiliation-review', args=[affiliation.pk]), {'action': 'reject'})
+        affiliation.refresh_from_db()
+        self.assertEqual(affiliation.status, ApprovalStatus.REJECTED)
+        self.assertEqual(LogEntry.objects.get(object_id=str(affiliation.pk)).change_message,
+                         'Rejected affiliation request.')
+        self.client.force_login(self.user)
+        self.assertRedirects(self.request(), self.url)
+        self.assertEqual(HospitalAffiliation.objects.filter(status=ApprovalStatus.PENDING).count(), 1)
+
+    def test_administrator_without_review_permission_cannot_decide(self):
+        self.request()
+        affiliation = HospitalAffiliation.objects.get()
+        viewer = User.objects.create_user(
+            'viewer@example.com', PASSWORD, first_name='V', last_name='Iewer',
+            role=User.Role.ADMINISTRATOR, is_staff=True,
+        )
+        viewer.user_permissions.add(Permission.objects.get(codename='view_hospitalaffiliation'))
+        self.client.force_login(viewer)
+        response = self.client.post(
+            reverse('administration:affiliation-review', args=[affiliation.pk]), {'action': 'approve'},
+        )
+        self.assertEqual(response.status_code, 403)
+        affiliation.refresh_from_db()
+        self.assertEqual(affiliation.status, ApprovalStatus.PENDING)

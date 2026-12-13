@@ -53,7 +53,7 @@ _CANCELLATION_FIELDS = ('cancelled_by', 'cancellation_reason', 'cancelled_at')
 
 # Fixed once the appointment exists: who, what and when.
 _IMMUTABLE_FIELDS = ('patient_id', 'professional_id', 'service_id', 'slot_id',
-                     'date', 'start_time', 'end_time')
+                     'date', 'start_time', 'end_time', 'affiliation_required')
 
 
 class AppointmentQuerySet(models.QuerySet):
@@ -141,6 +141,18 @@ class Appointment(models.Model):
         help_text='Required when a professional or administrator cancels.',
     )
     cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    # Grandfathering: appointments requested before hospital affiliation
+    # became a booking requirement are False and keep the earlier acceptance
+    # rule (current verification only). Every new request is True.
+    affiliation_required = models.BooleanField(
+        default=True,
+        editable=False,
+        help_text=(
+            'Whether this appointment was requested under the hospital-affiliation '
+            'eligibility rule. Earlier appointments keep the earlier rules.'
+        ),
+    )
 
     created_at = models.DateTimeField('created at', auto_now_add=True)
     updated_at = models.DateTimeField('updated at', auto_now=True)
@@ -239,11 +251,13 @@ class Appointment(models.Model):
         """Rules for a new request."""
         if not (self.patient_id and self.professional_id and self.service_id and self.slot_id):
             return {}  # missing fields are reported by field validation
-        from verification.services import is_professional_verified
+        from professionals.eligibility import PATIENT_MESSAGES, check_eligibility
 
         errors = {}
         if self.status != AppointmentStatus.PENDING:
             errors['status'] = 'A new appointment starts as Pending.'
+        if not self.affiliation_required:
+            errors['affiliation_required'] = 'New appointments follow the hospital-affiliation rule.'
         if any(getattr(self, f) for f in _CANCELLATION_FIELDS):
             errors['cancellation_reason'] = 'A new appointment has no cancellation details.'
 
@@ -251,11 +265,11 @@ class Appointment(models.Model):
         if not (patient_user and patient_user.is_active and patient_user.is_patient):
             errors['patient'] = 'Only active patients can book appointments.'
 
-        professional = self.professional
-        if not (professional.user.is_active and is_professional_verified(professional)):
-            errors['professional'] = (
-                'This professional is not currently verified and cannot receive bookings.'
-            )
+        # The one shared rule for new bookings. The service check below
+        # reports a missing service more precisely, so it is not repeated here.
+        missing = [m for m in check_eligibility(self.professional).missing if m != 'has_service']
+        if missing:
+            errors['professional'] = PATIENT_MESSAGES[missing[0]]
 
         offered = ProfessionalService.objects.active().filter(
             professional_id=self.professional_id, service_id=self.service_id,

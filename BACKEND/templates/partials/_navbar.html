@@ -1,0 +1,45 @@
+{% load static %}
+{% load translate_tags %}
+{% url 'home' as home_url %}
+<header class="site-header sticky-top">
+    <nav class="navbar navbar-expand-lg" aria-label="Main navigation">
+        <div class="container">
+            <a class="navbar-brand brand" href="{{ home_url }}">
+                <img src="{% static 'images/logo-mark.svg' %}" alt="" width="36" height="36">
+                <span>Easy<span class="brand-accent">Doctor</span></span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav mx-lg-auto gap-lg-1">
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#top" data-section="top">{% translate_ui "Home" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#about" data-section="about">{% translate_ui "About" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#services" data-section="services">{% translate_ui "Services" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ home_url }}#how-it-works" data-section="how-it-works">{% translate_ui "How It Works" %}</a></li>
+                </ul>
+                <div class="navbar-actions">
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff %}
+                            <a class="nav-link" href="{% url 'admin:index' %}">Admin</a>
+                        {% endif %}
+                        {# Logging out is a POST with a CSRF token, never a plain link. #}
+                        <form class="logout-form" method="post" action="{% url 'accounts:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="nav-link">{% translate_ui "Log out" %}</button>
+                        </form>
+                        <a class="btn btn-ed-primary" href="{% url 'accounts:dashboard' %}">{% translate_ui "My dashboard" %}</a>
+                    {% else %}
+                        {% translate_ui "Login" as login_label %}
+                        {% translate_ui "Get Started" as get_started_label %}
+                        {% include "partials/_link.html" with url=frontend_links.login label=login_label feature="Signing in" classes="nav-link" %}
+                        {% include "partials/_link.html" with url=frontend_links.register label=get_started_label feature="Creating an account" classes="btn btn-ed-primary" %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>

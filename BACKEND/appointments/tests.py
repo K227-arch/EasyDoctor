@@ -12,6 +12,7 @@ from django.urls import reverse
 from availability import services as availability_services
 from availability.models import KAMPALA, AvailabilitySlot, kampala_now
 from discovery.search import search_professionals
+from hospitals.testing import approve_affiliation
 from patients.models import PatientProfile
 from professionals.models import ProfessionalProfile
 from services.models import HomeCareService, ProfessionalService
@@ -44,7 +45,8 @@ def make_reviewer():
     return User.objects.get(pk=user.pk)
 
 
-def make_professional(email, reg_no, reviewer=None, services=('Dressing changes',)):
+def make_professional(email, reg_no, reviewer=None, services=('Dressing changes',), affiliated=True):
+    """affiliated: give them an approved hospital affiliation (needed to be bookable)."""
     user = make_user(email, User.Role.HEALTHCARE_PROFESSIONAL)
     profile = ProfessionalProfile.objects.create(
         user=user, professional_title=ProfessionalProfile.ProfessionalTitle.NURSE,
@@ -59,6 +61,8 @@ def make_professional(email, reg_no, reviewer=None, services=('Dressing changes'
             status=VerificationStatus.VERIFIED, checked_by=reviewer,
             source_reference=f'{OFFICIAL_PORTAL_URL} - searched by registration number',
         )
+    if affiliated:
+        approve_affiliation(profile)
     return ProfessionalProfile.objects.select_related('user').get(pk=profile.pk)
 
 

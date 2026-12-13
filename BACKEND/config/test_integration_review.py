@@ -284,31 +284,85 @@ class AffiliationTests(ScenarioTestCase):
         page = self.pro_client.get(reverse('professionals:affiliations'))
         self.assertEqual(
             {a.hospital.name: a.get_status_display() for a in page.context['affiliations']},
-            {'Approved Clinic': 'Approved', 'Rejected Clinic': 'Rejected', 'Pending Clinic': 'Pending'},
+            {'Approved Clinic': 'Approved', 'Rejected Clinic': 'Rejected', 'Pending Clinic': 'Pending',
+             # approved in setUp (ready_professional), which makes the professional bookable
+             'Test General Hospital': 'Approved'},
         )
         for word in ('Approved', 'Rejected', 'Pending'):
             self.assertContains(page, f'>{word}</span>')
-        # Patients see only the approved affiliation.
+        # Patients see only the approved affiliations.
         detail = self.client.get(reverse('patients:professional-detail', args=[self.profile.pk]))
         self.assertContains(detail, 'Approved Clinic')
         self.assertNotContains(detail, 'Rejected Clinic')
         self.assertNotContains(detail, 'Pending Clinic')
         self.assertEqual(pending.status, ApprovalStatus.PENDING)
 
-    def test_no_request_form_for_professionals(self):
-        page = self.pro_client.get(reverse('professionals:affiliations'))
+    def test_professional_requests_and_only_an_administrator_decides(self):
+        url = reverse('professionals:affiliations')
+        page = self.pro_client.get(url)
         parser = _FormParser()
         parser.feed(page.content.decode())
-        self.assertEqual([f for f in parser.forms if f['method'] == 'post' and 'logout' not in f['action']], [])
-        self.assertContains(page, 'recorded and approved by EasyDoctor administrators')
+        posts = [f for f in parser.forms if f['method'] == 'post' and 'logout' not in f['action']]
+        self.assertEqual(len(posts), 1)  # the request form
+        self.assertTrue(posts[0]['csrf'])
+        self.assertContains(page, 'name="hospital"')
+        self.assertNotContains(page, 'name="status"')
+        self.assertContains(page, 'You cannot approve your own affiliation.')
 
-    def test_independent_professionals_work_without_affiliations(self):
+        clinic = Hospital.objects.create(
+            name='Kira Clinic', facility_type=Hospital.FacilityType.CLINIC, email='k@example.com',
+            phone_number='+256414123456', district='Kampala', address='Kira Road',
+            status=ApprovalStatus.APPROVED,
+        )
+        response = self.pro_client.post(url, {
+            'hospital': clinic.pk, 'position': 'Ward Nurse', 'department': 'Outpatients',
+            'start_date': '2023-05-01', 'status': 'approved',
+        }, follow=True)
+        self.assertContains(response, 'Your affiliation request with Kira Clinic was sent.')
+        affiliation = HospitalAffiliation.objects.get(hospital=clinic)
+        self.assertEqual((affiliation.professional, affiliation.status), (self.profile, ApprovalStatus.PENDING))
+
+        review = reverse('administration:affiliation-review', args=[affiliation.pk])
+        self.assertEqual(self.pro_client.post(review, {'action': 'approve'}).status_code, 403)
+        affiliation.refresh_from_db()
+        self.assertEqual(affiliation.status, ApprovalStatus.PENDING)
+
+        self.admin_client.post(review, {'action': 'approve'})
+        affiliation.refresh_from_db()
+        self.assertEqual(affiliation.status, ApprovalStatus.APPROVED)
+        entry = LogEntry.objects.filter(object_id=str(affiliation.pk)).get()
+        self.assertEqual((entry.user, entry.change_message), (self.admin, 'Approved affiliation request.'))
+
+    def test_affiliation_needed_for_new_bookings_but_existing_appointments_stand(self):
+        accepted = self.request_visit(self.slots[0])
+        self.pro_action('accept-appointment', accepted)
+        self.assertEqual(self.status_of(accepted), AppointmentStatus.ACCEPTED)
+
+        # The only approved affiliation is later rejected by an administrator.
+        affiliation = self.profile.hospital_affiliations.get(status=ApprovalStatus.APPROVED)
+        self.admin_client.post(reverse('administration:affiliation-review', args=[affiliation.pk]),
+                               {'action': 'reject'})
         page = self.pro_client.get(reverse('professionals:affiliations'))
-        self.assertContains(page, 'You have no hospital affiliations.')
-        self.assertEqual(self.profile.practice_type, ProfessionalProfile.PracticeType.INDEPENDENT)
-        appointment = self.request_visit(self.slots[0])
-        self.pro_action('accept-appointment', appointment)
-        self.assertEqual(self.status_of(appointment), AppointmentStatus.ACCEPTED)
+        self.assertContains(page, 'You can send a new request for this hospital.')
+
+        # No longer discoverable, and no new requests are accepted...
+        self.assertEqual(
+            self.client.get(reverse('patients:professional-detail', args=[self.profile.pk])).status_code, 404,
+        )
+        self.client.post(reverse('patients:request-appointment', args=[self.profile.pk]), {
+            'service': self.service.pk, 'slot': self.slots[1].pk, 'address': 'Plot 4, Kira Road',
+            'district': 'Kampala', 'contact_number': '0712 345 678',
+        })
+        self.assertFalse(Appointment.objects.filter(slot=self.slots[1]).exists())
+
+        # ...but the existing appointment is not invalidated: it is still
+        # accepted, visible to both sides, and can be completed later.
+        self.assertEqual(self.status_of(accepted), AppointmentStatus.ACCEPTED)
+        self.assertIn(accepted.pk, self.pro_tab('accepted')[1])
+        with travel(days=3):
+            self.pro_action('complete-appointment', accepted)
+            self.assertEqual(self.status_of(accepted), AppointmentStatus.COMPLETED)
+        self.assertEqual(self.profile.practice_type, '')  # never collected, never consulted
 
 
 # -- 3. Profile and services -----------------------------------------------------------
@@ -376,7 +430,7 @@ class AdministratorWorkflowTests(ScenarioTestCase):
         self.assertEqual(stats['verified_professionals'], 1)
         self.assertEqual(stats['awaiting_verification'], 0)
         self.assertEqual(stats['pending_hospitals'], 1)
-        self.assertEqual(stats['approved_hospitals'], 0)
+        self.assertEqual(stats['approved_hospitals'], 1)  # the professional's hospital (setUp)
         self.assertEqual(stats['appointments'], 2)
         self.assertEqual((stats['pending_appointments'], stats['completed_appointments']), (0, 0))
         report = self.admin_client.get(reverse('administration:reports')).context['report']

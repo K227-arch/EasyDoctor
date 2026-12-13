@@ -5,7 +5,8 @@ input only; the rules stay in the owning apps and models:
 - services.selection: which services may be offered;
 - availability.services and AvailabilitySlot: slot ownership, overlaps,
   past dates, booked slots;
-- appointments.services: accepting, rejecting, cancelling and completing.
+- appointments.services: accepting, rejecting, cancelling and completing;
+- hospitals.services: affiliation requests (always Pending, own profile only).
 
 Registration details (name, professional title, council, registration
 number) are not editable here: they are what an administrator verifies,
@@ -17,6 +18,7 @@ from django import forms
 from accounts.forms import StyledFormMixin, normalize_phone_number
 from accounts.models import User
 from availability.models import kampala_now
+from hospitals.models import Hospital
 from services.selection import selectable_services
 
 from .models import ProfessionalProfile
@@ -60,21 +62,17 @@ class ProfessionalProfileForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = ProfessionalProfile
         fields = ('bio', 'qualification', 'years_of_experience', 'profile_picture',
-                  'district', 'address', 'practice_type')
+                  'district', 'address')
         labels = {
             'bio': 'Biography',
             'years_of_experience': 'Years of experience',
             'profile_picture': 'Profile photo',
             'address': 'Practice address',
-            'practice_type': 'Practice type',
         }
         help_texts = {
             'bio': 'Shown on your public profile. Up to 1000 characters.',
             'address': 'Optional. Not shown to patients.',
             'district': 'Patients search by district.',
-            'practice_type': (
-                'Hospital affiliations themselves are added and approved by EasyDoctor.'
-            ),
         }
         widgets = {
             'bio': forms.Textarea(attrs={'rows': 5, 'maxlength': 1000}),
@@ -96,6 +94,47 @@ class ProfessionalProfileForm(StyledFormMixin, forms.ModelForm):
         if commit:
             profile.save()
         return profile
+
+
+# -- Hospital affiliations ------------------------------------------------------
+
+
+class HospitalChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f'{obj.name} ({obj.district})'
+
+
+class AffiliationRequestForm(StyledFormMixin, forms.Form):
+    """
+    A request to be affiliated with an approved hospital. Deliberately not a
+    ModelForm: the professional and the status are never taken from input
+    (hospitals.services.request_affiliation sets them).
+    """
+
+    hospital = HospitalChoiceField(
+        queryset=None, empty_label='Select an approved hospital',
+        error_messages={'invalid_choice': 'Choose a hospital from the list of approved hospitals.'},
+    )
+    position = forms.CharField(
+        max_length=100, help_text='e.g. Consultant Physician, Ward Nurse.',
+    )
+    department = forms.CharField(max_length=100, required=False, help_text='Optional.')
+    start_date = forms.DateField(
+        label='Start date',
+        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        help_text='When you started working at this hospital.',
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['hospital'].queryset = Hospital.objects.approved().order_by('name', 'district')
+        self.fields['start_date'].widget.attrs['max'] = kampala_now().date().isoformat()
+
+    def clean_start_date(self):
+        start = self.cleaned_data['start_date']
+        if start > kampala_now().date():
+            raise forms.ValidationError('The start date cannot be in the future.')
+        return start
 
 
 # -- Services -----------------------------------------------------------------

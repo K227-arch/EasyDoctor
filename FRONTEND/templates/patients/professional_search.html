@@ -45,7 +45,6 @@ combined filtering and pagination are unchanged.
         {% include "partials/_form_field.html" with field=form.service %}
         {% include "partials/_form_field.html" with field=form.district %}
         {% include "partials/_form_field.html" with field=form.professional_title %}
-        {% include "partials/_form_field.html" with field=form.practice_type %}
         <div class="ed-field" role="group" aria-labelledby="filterAvailabilityLabel">
             <span class="form-label" id="filterAvailabilityLabel">Availability</span>
             <div class="form-check filter-check">
@@ -91,9 +90,9 @@ combined filtering and pagination are unchanged.
                     <ul class="professional-facts">
                         <li><i class="bi bi-briefcase" aria-hidden="true"></i><span>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }} experience</span></li>
                         <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span title="{{ professional.district }}">{{ professional.district }}</span></li>
-                        {% with practice=professional.get_practice_type_display %}
-                        <li><i class="bi bi-hospital" aria-hidden="true"></i><span title="{{ practice }}{% for a in professional.discovery_affiliations %}{% if forloop.first %} · {% endif %}{{ a.hospital.name }}{% if not forloop.last %}, {% endif %}{% endfor %}">{{ practice }}{% if professional.discovery_affiliations %} &middot; {% for a in professional.discovery_affiliations %}{{ a.hospital.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</span></li>
-                        {% endwith %}
+                        {% if professional.discovery_affiliations %}
+                        <li><i class="bi bi-hospital" aria-hidden="true"></i><span title="{% for a in professional.discovery_affiliations %}{{ a.hospital.name }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for a in professional.discovery_affiliations %}{{ a.hospital.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>
+                        {% endif %}
                         {% if professional.discovery_slots %}
                             <li class="professional-next-slot"><i class="bi bi-calendar2-check" aria-hidden="true"></i><span>Next slot {{ professional.discovery_slots.0.date|date:"D j M" }}, {{ professional.discovery_slots.0.start_time|time:"H:i" }}</span></li>
                         {% endif %}

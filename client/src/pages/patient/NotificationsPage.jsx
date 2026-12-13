@@ -19,6 +19,9 @@ const TYPES = {
   cancelled_by_patient: { title: 'Cancelled by patient', icon: 'bi-x-circle', tone: 'danger' },
   cancelled_by_administrator: { title: 'Cancelled by EasyDoctor', icon: 'bi-x-circle', tone: 'danger' },
   appointment_reminder: { title: 'Upcoming visit', icon: 'bi-alarm', tone: 'warning' },
+  booking_fee_received: { title: 'Booking fee received', icon: 'bi-receipt', tone: 'success' },
+  payment_needs_attention: { title: 'Payment needs attention', icon: 'bi-exclamation-triangle', tone: 'danger' },
+  new_message: { title: 'New message', icon: 'bi-chat-dots', tone: 'navy' },
 };
 const FALLBACK_TYPE = { icon: 'bi-bell', tone: 'navy' };
 
@@ -60,9 +63,10 @@ function summary(notification) {
   return notification.message.replace(/\s*\(Kampala time\)/g, '');
 }
 
-/* Where a row leads: the appointment in My Appointments. */
+/* Where a row leads: the chat for a message, otherwise the appointment in My Appointments. */
 function appointmentUrl(notification) {
   const a = notification.appointment;
+  if (a && notification.type === 'new_message') return `/patient/appointments/${a.id}/chat/`;
   return a ? `/patient/appointments/?status=${a.status}#appointment-${a.id}` : null;
 }
 

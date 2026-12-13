@@ -40,6 +40,47 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   return data;
 }
 
+/* A multipart POST (e.g. a message with a photo); answers like api(). */
+export async function apiForm(path, formData) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    credentials: 'same-origin',
+    body: formData,
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) throw new ApiError(response.status, data);
+  return data;
+}
+
+/*
+ * POST a file (multipart/form-data) to the JSON API. The browser sets the
+ * Content-Type with its boundary; the CSRF token goes in the header.
+ */
+export async function upload(path, fields) {
+  const body = new FormData();
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    credentials: 'same-origin',
+    body,
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) throw new ApiError(response.status, data);
+  return data;
+}
+
 /*
  * POST to one of the Django pages' own form endpoints (e.g. mark a
  * notification read, cancel an appointment), with the CSRF token as a

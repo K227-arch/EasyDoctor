@@ -65,7 +65,7 @@
                 <div><dt>Registration number</dt><dd>{{ professional.registration_number }}</dd></div>
                 <div><dt>Qualification</dt><dd>{{ professional.qualification }}</dd></div>
                 <div><dt>Experience</dt><dd>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }}</dd></div>
-                <div><dt>Practice</dt><dd>{{ professional.get_practice_type_display }} &middot; {{ professional.district }}</dd></div>
+                <div><dt>District</dt><dd>{{ professional.district }}</dd></div>
                 <div><dt>Services offered</dt><dd>{% for item in services_offered %}{{ item.service.name }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</dd></div>
                 <div><dt>Hospital affiliations</dt><dd>{% for affiliation in affiliations %}{{ affiliation.hospital.name }} ({{ affiliation.get_status_display|lower }}){% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd></div>
             </dl>

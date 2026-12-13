@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { hideCollapse, useCollapse } from '../hooks/bootstrap.js';
 import { useT } from '../i18n/TranslationContext.jsx';
+import { LOGO_MARK } from '../assets/images/index.js';
 import AppLink from './AppLink.jsx';
 import LogoutForm from './LogoutForm.jsx';
 
@@ -64,7 +65,7 @@ export default function Navbar({ floating = false }) {
       <nav className="navbar navbar-expand-lg" aria-label="Main navigation">
         <div className="container">
           <a className="navbar-brand brand" href="/">
-            <img src="/static/images/logo-mark.svg" alt="" width="36" height="36" />
+            <img src={LOGO_MARK} alt="" width="36" height="36" />
             <span>Easy<span className="brand-accent">Doctor</span></span>
           </a>
 

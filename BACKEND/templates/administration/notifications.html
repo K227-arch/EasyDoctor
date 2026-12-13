@@ -1,0 +1,36 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Notifications | EasyDoctor administration{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_heading %}Notification overview{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Every notification EasyDoctor has sent. This history is read-only: administrators cannot edit, delete or mark notifications as read.</p>{% endblock %}
+
+{% block page %}
+{% url 'administration:notifications' as reset_url %}
+{% include "administration/_filters.html" with reset_url=reset_url %}
+
+<div class="ed-card p-0 mt-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th scope="col">Sent</th><th scope="col">Recipient</th><th scope="col">Type</th><th scope="col">Message</th><th scope="col">Appointment</th><th scope="col">Read</th></tr>
+            </thead>
+            <tbody>
+            {% for notification in page_obj %}
+                <tr>
+                    <td class="small text-nowrap">{{ notification.created_at|date:"j M Y, H:i" }}</td>
+                    <td>{{ notification.recipient.get_full_name }}<small class="d-block text-muted-ed">{{ notification.recipient.get_role_display }}</small></td>
+                    <td class="small">{{ notification.get_notification_type_display }}</td>
+                    <td><strong class="d-block">{{ notification.title }}</strong><span class="small text-muted-ed">{{ notification.message|truncatechars:140 }}</span></td>
+                    <td>{% if notification.appointment_id %}{% if sections.appointments %}<a href="{% url 'administration:appointment-detail' notification.appointment_id %}">#{{ notification.appointment_id }}</a>{% else %}#{{ notification.appointment_id }}{% endif %}{% else %}&ndash;{% endif %}</td>
+                    <td class="small">{% if notification.is_read %}<span class="ed-status ed-status-success">Read</span><span class="d-block text-muted-ed">{{ notification.read_at|date:"j M, H:i" }}</span>{% else %}<span class="ed-status ed-status-warning">Unread</span>{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6"><div class="empty-inline"><i class="bi bi-bell" aria-hidden="true"></i>No notifications match these filters.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "administration/_pagination.html" %}
+{% endblock %}

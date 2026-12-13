@@ -1,0 +1,38 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Hospitals | EasyDoctor administration{% endblock %}
+{% block page_title %}Hospitals{% endblock %}
+{% block page_heading %}Hospital management{% endblock %}
+{% block page_intro %}<p class="app-page-intro">{% for row in status_counts %}{{ row.value }} {{ row.label|lower }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}. Approving a hospital is separate from verifying the professionals who work there.</p>{% endblock %}
+{% block page_actions %}{% if sections.affiliations %}<a class="btn btn-ed-outline" href="{% url 'administration:affiliations' %}"><i class="bi bi-diagram-3" aria-hidden="true"></i> Affiliation requests</a>{% endif %}{% endblock %}
+
+{% block page %}
+{% url 'administration:hospitals' as reset_url %}
+{% include "administration/_filters.html" with reset_url=reset_url %}
+
+<div class="ed-card p-0 mt-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th scope="col">Hospital</th><th scope="col">Facility type</th><th scope="col">District</th><th scope="col">Registration no.</th><th scope="col">Professionals</th><th scope="col">Status</th><th scope="col">Registered</th></tr>
+            </thead>
+            <tbody>
+            {% for hospital in page_obj %}
+                <tr>
+                    <td><a href="{% url 'administration:hospital-detail' hospital.pk %}">{{ hospital.name }}</a></td>
+                    <td class="small">{{ hospital.get_facility_type_display }}</td>
+                    <td>{{ hospital.district }}</td>
+                    <td>{{ hospital.registration_number|default:"&ndash;" }}</td>
+                    <td>{{ hospital.approved_professionals }}{% if hospital.pending_affiliations %} <span class="small text-muted-ed">(+{{ hospital.pending_affiliations }} pending)</span>{% endif %}</td>
+                    <td>{% include "administration/_approval_status.html" with status=hospital.status label=hospital.get_status_display %}</td>
+                    <td class="small">{{ hospital.created_at|date:"j M Y" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7"><div class="empty-inline"><i class="bi bi-hospital" aria-hidden="true"></i>No hospitals match these filters.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "administration/_pagination.html" %}
+{% endblock %}

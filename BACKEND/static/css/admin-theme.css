@@ -1,0 +1,221 @@
+/* ==========================================================================
+   EasyDoctor colours for the Django admin.
+   Colour only: it overrides the admin's own CSS variables, so the admin's
+   layout, sidebar, tables, forms and behaviour stay exactly as they are.
+   The palette matches static/css/easydoctor.css (navy, teal, mint).
+   ========================================================================== */
+
+/* Palette, defined once */
+:root {
+    --ed-navy: #14324A;              /* deep navy: header, dark buttons */
+    --ed-navy-active: #1E4562;       /* active / table headers */
+    --ed-slate: #2B4C66;             /* supporting navy */
+    --ed-navy-900: #0C2233;          /* deepest navy */
+    --ed-navy-950: #08192A;
+    --ed-teal: #1A9C84;              /* accent */
+    --ed-teal-strong: #15806D;       /* teal buttons, white text 4.8:1 */
+    --ed-teal-strong-hover: #116B5B;
+    --ed-teal-text: #0F6E5C;         /* teal text on white (AA) */
+    --ed-teal-light: #5FD0B8;        /* teal on navy */
+    --ed-teal-light-hover: #7DDAC6;
+    --ed-mint: #E3F4EF;              /* soft panels and highlights */
+    --ed-mint-200: #CDEBE2;
+    --ed-bg: #F4FAF8;                /* mint-white */
+    --ed-line: #D6E8E2;
+    --ed-input-border: #BCD6CE;
+    --ed-white: #FFFFFF;
+    --ed-muted: #5F7180;
+    --ed-on-navy-muted: #CFE6DF;
+
+    --ed-danger: #9B2C2C;            /* unchanged */
+    --ed-danger-dark: #7E2323;
+    --ed-warning-bg: #F6EDDC;        /* unchanged */
+    --ed-danger-bg: #F6E4E2;         /* unchanged */
+    --ed-info-bg: #E4EDF3;
+
+    /* Dark theme shades */
+    --ed-dark-fg: #E3F0EC;
+    --ed-dark-quiet: #A7B8C2;
+    --ed-dark-medium: #CBD8DE;
+    --ed-dark-button-hover: #3A5D78;
+    --ed-dark-error-fg: #E58A8A;     /* unchanged */
+    --ed-dark-info-bg: #1E3A52;
+    --ed-dark-success-bg: #134A3F;
+    --ed-dark-warning-bg: #4E3A16;   /* unchanged */
+    --ed-dark-error-bg: #5A2020;     /* unchanged */
+}
+
+/* Light theme (the default, and when "light" is chosen in the theme toggle) */
+html[data-theme="light"],
+:root {
+    --primary: var(--ed-navy-active);    /* module captions, table headers */
+    --secondary: var(--ed-navy);
+    --accent: var(--ed-teal);
+    --primary-fg: var(--ed-white);
+
+    --body-fg: var(--ed-navy);
+    --body-bg: var(--ed-white);
+    --body-quiet-color: var(--ed-muted);
+    --body-medium-color: var(--ed-slate);
+    --body-loud-color: var(--ed-navy-900);
+
+    --header-color: var(--ed-bg);
+    --header-branding-color: var(--ed-teal-light);
+    --header-bg: var(--ed-navy);
+    --header-link-color: var(--ed-bg);
+
+    --breadcrumbs-fg: var(--ed-on-navy-muted);
+    --breadcrumbs-link-fg: var(--ed-white);
+    --breadcrumbs-bg: var(--ed-navy-active);
+
+    --link-fg: var(--ed-teal-text);
+    --link-hover-color: var(--ed-navy);
+    --link-selected-fg: var(--ed-teal-text);
+
+    --hairline-color: var(--ed-line);
+    --border-color: var(--ed-input-border);
+
+    --error-fg: var(--ed-danger);
+
+    --message-info-bg: var(--ed-info-bg);
+    --message-success-bg: var(--ed-mint);
+    --message-warning-bg: var(--ed-warning-bg);
+    --message-error-bg: var(--ed-danger-bg);
+    --message-debug-bg: var(--ed-bg);
+
+    --darkened-bg: var(--ed-bg);
+    --selected-bg: var(--ed-mint-200);
+    --selected-row: var(--ed-mint);
+
+    --button-fg: var(--ed-white);
+    --button-bg: var(--ed-navy);
+    --button-hover-bg: var(--ed-navy-active);
+    --default-button-bg: var(--ed-teal-strong);
+    --default-button-hover-bg: var(--ed-teal-strong-hover);
+    --close-button-bg: var(--ed-muted);
+    --close-button-hover-bg: var(--ed-slate);
+    --delete-button-bg: var(--ed-danger);
+    --delete-button-hover-bg: var(--ed-danger-dark);
+
+    --object-tools-fg: var(--ed-white);
+    --object-tools-bg: var(--ed-navy-active);
+    --object-tools-hover-bg: var(--ed-navy);
+}
+
+/* Dark theme: same identity, on a deep navy base */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --primary: var(--ed-navy-active);
+        --secondary: var(--ed-navy);
+        --accent: var(--ed-teal-light);
+        --primary-fg: var(--ed-bg);
+
+        --body-fg: var(--ed-dark-fg);
+        --body-bg: var(--ed-navy-900);
+        --body-quiet-color: var(--ed-dark-quiet);
+        --body-medium-color: var(--ed-dark-medium);
+        --body-loud-color: var(--ed-white);
+
+        --header-color: var(--ed-bg);
+        --header-branding-color: var(--ed-teal-light);
+        --header-bg: var(--ed-navy-950);
+        --header-link-color: var(--ed-bg);
+
+        --breadcrumbs-fg: var(--ed-on-navy-muted);
+        --breadcrumbs-link-fg: var(--ed-white);
+        --breadcrumbs-bg: var(--ed-navy);
+
+        --link-fg: var(--ed-teal-light);
+        --link-hover-color: var(--ed-bg);
+        --link-selected-fg: var(--ed-teal-light);
+
+        --hairline-color: var(--ed-navy-active);
+        --border-color: var(--ed-slate);
+
+        --darkened-bg: var(--ed-navy);
+        --selected-bg: var(--ed-navy-active);
+        --selected-row: var(--ed-navy-active);
+
+        --button-fg: var(--ed-bg);
+        --button-bg: var(--ed-slate);
+        --button-hover-bg: var(--ed-dark-button-hover);
+        --default-button-bg: var(--ed-teal-light);
+        --default-button-hover-bg: var(--ed-teal-light-hover);
+        --close-button-bg: var(--ed-slate);
+        --close-button-hover-bg: var(--ed-dark-button-hover);
+
+        --error-fg: var(--ed-dark-error-fg);
+        --message-info-bg: var(--ed-dark-info-bg);
+        --message-success-bg: var(--ed-dark-success-bg);
+        --message-warning-bg: var(--ed-dark-warning-bg);
+        --message-error-bg: var(--ed-dark-error-bg);
+        --message-debug-bg: var(--ed-navy-active);
+
+        --object-tools-bg: var(--ed-slate);
+        --object-tools-hover-bg: var(--ed-dark-button-hover);
+    }
+}
+
+html[data-theme="dark"] {
+    --primary: var(--ed-navy-active);
+    --secondary: var(--ed-navy);
+    --accent: var(--ed-teal-light);
+    --primary-fg: var(--ed-bg);
+
+    --body-fg: var(--ed-dark-fg);
+    --body-bg: var(--ed-navy-900);
+    --body-quiet-color: var(--ed-dark-quiet);
+    --body-medium-color: var(--ed-dark-medium);
+    --body-loud-color: var(--ed-white);
+
+    --header-color: var(--ed-bg);
+    --header-branding-color: var(--ed-teal-light);
+    --header-bg: var(--ed-navy-950);
+    --header-link-color: var(--ed-bg);
+
+    --breadcrumbs-fg: var(--ed-on-navy-muted);
+    --breadcrumbs-link-fg: var(--ed-white);
+    --breadcrumbs-bg: var(--ed-navy);
+
+    --link-fg: var(--ed-teal-light);
+    --link-hover-color: var(--ed-bg);
+    --link-selected-fg: var(--ed-teal-light);
+
+    --hairline-color: var(--ed-navy-active);
+    --border-color: var(--ed-slate);
+
+    --darkened-bg: var(--ed-navy);
+    --selected-bg: var(--ed-navy-active);
+    --selected-row: var(--ed-navy-active);
+
+    --button-fg: var(--ed-bg);
+    --button-bg: var(--ed-slate);
+    --button-hover-bg: var(--ed-dark-button-hover);
+    --default-button-bg: var(--ed-teal-light);
+    --default-button-hover-bg: var(--ed-teal-light-hover);
+    --close-button-bg: var(--ed-slate);
+    --close-button-hover-bg: var(--ed-dark-button-hover);
+
+    --error-fg: var(--ed-dark-error-fg);
+    --message-info-bg: var(--ed-dark-info-bg);
+    --message-success-bg: var(--ed-dark-success-bg);
+    --message-warning-bg: var(--ed-dark-warning-bg);
+    --message-error-bg: var(--ed-dark-error-bg);
+    --message-debug-bg: var(--ed-navy-active);
+
+    --object-tools-bg: var(--ed-slate);
+    --object-tools-hover-bg: var(--ed-dark-button-hover);
+}
+
+/* Default (Save) button text on light teal in dark mode must stay navy for contrast */
+html[data-theme="dark"] .button.default,
+html[data-theme="dark"] input[type="submit"].default {
+    color: var(--ed-navy);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .button.default,
+    :root:not([data-theme="light"]) input[type="submit"].default {
+        color: var(--ed-navy);
+    }
+}

@@ -1,0 +1,36 @@
+{% extends "partials/_app_shell.html" %}
+{% comment %}
+Administrator dashboard layout: the shared dashboard shell (same as the
+patient and professional dashboards) with the administrator's navigation.
+Views pass active_nav, sections (which sections this administrator may open),
+can (which actions they may take) and badges (pending work counts).
+Links are hidden for sections the administrator cannot open, but every page
+and action is also checked on the server.
+{% endcomment %}
+
+{% block sidebar_label %}Administrator dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<span class="app-nav-heading">Administration</span>
+{% include "administration/_nav_link.html" with key="overview" url_name="administration:dashboard" icon="bi-grid" label="Overview" %}
+{% if sections.users %}{% include "administration/_nav_link.html" with key="users" url_name="administration:users" icon="bi-people" label="Users" %}{% endif %}
+{% if sections.verification %}{% include "administration/_nav_link.html" with key="verification" url_name="administration:verifications" icon="bi-patch-check" label="Verification" badge=badges.verification badge_label="awaiting" %}{% endif %}
+{% if sections.hospitals %}{% include "administration/_nav_link.html" with key="hospitals" url_name="administration:hospitals" icon="bi-hospital" label="Hospitals" %}{% endif %}
+{% if sections.affiliations %}{% include "administration/_nav_link.html" with key="affiliations" url_name="administration:affiliations" icon="bi-diagram-3" label="Affiliations" %}{% endif %}
+{% if sections.services %}{% include "administration/_nav_link.html" with key="services" url_name="administration:services" icon="bi-heart-pulse" label="Services" %}{% endif %}
+{% if sections.appointments %}{% include "administration/_nav_link.html" with key="appointments" url_name="administration:appointments" icon="bi-calendar2-heart" label="Appointments" badge=badges.appointments badge_label="pending" %}{% endif %}
+{% if sections.notifications %}{% include "administration/_nav_link.html" with key="notifications" url_name="administration:notifications" icon="bi-bell" label="Notifications" %}{% endif %}
+{% include "administration/_nav_link.html" with key="reports" url_name="administration:reports" icon="bi-bar-chart-line" label="Reports" %}
+{% endblock %}
+
+{% block topbar_button %}
+<a class="app-icon-button" href="{% url 'admin:index' %}" aria-label="Open the Django admin site" title="Django admin">
+    <i class="bi bi-gear" aria-hidden="true"></i>
+</a>
+{% endblock %}
+
+{% block account_links %}
+<li><span class="dropdown-item-text small text-muted-ed"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Administrator{% if user.is_superuser %} (superuser){% endif %}</span></li>
+<li><a class="dropdown-item" href="{% url 'admin:password_change' %}"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Change password</a></li>
+<li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-gear me-2" aria-hidden="true"></i>Django admin</a></li>
+{% endblock %}

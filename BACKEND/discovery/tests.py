@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from availability.models import AvailabilitySlot, kampala_now
 from hospitals.models import Hospital, HospitalAffiliation
+from hospitals.testing import approve_affiliation
 from professionals.models import ProfessionalProfile
 from services.models import HomeCareService, ProfessionalService
 from verification.models import OFFICIAL_PORTAL_URL, VerificationStatus
@@ -55,7 +56,8 @@ class DiscoveryTestCase(TestCase):
 
     def make_professional(self, last_name, *, title=Title.NURSE, district='Kampala',
                           practice=Practice.INDEPENDENT, services=('Dressing changes',),
-                          verify=True, slot_on=None, **verify_extra):
+                          verify=True, slot_on=None, affiliated=True, **verify_extra):
+        """affiliated: give them an approved hospital affiliation (needed to be discoverable)."""
         n = next(_counter)
         user = make_user(f'{last_name.lower()}{n}@example.com', last_name=last_name,
                          role=User.Role.HEALTHCARE_PROFESSIONAL, phone_number='+256700000001')
@@ -67,6 +69,8 @@ class DiscoveryTestCase(TestCase):
         )
         for name in services:
             ProfessionalService.objects.create(professional=profile, service=service(name))
+        if affiliated:
+            approve_affiliation(profile)
         if verify:
             self.decide(profile, VerificationStatus.VERIFIED, **verify_extra)
         if slot_on:
@@ -118,8 +122,13 @@ class FilterTests(DiscoveryTestCase):
         self.assertEqual(self.names(professional_title=Title.MIDWIFE), ['Test Carol'])
         self.assertEqual(self.names(professional_title=Title.DOCTOR), ['Test Brian'])
 
-    def test_filter_by_practice_type(self):
-        self.assertEqual(self.names(practice_type=Practice.HOSPITAL_AFFILIATED), ['Test Brian'])
+    def test_practice_type_is_not_a_filter(self):
+        # The legacy practice_type value says nothing reliable about hospital
+        # affiliation, so it is ignored rather than filtered on.
+        everyone = ['Test Amina', 'Test Brian', 'Test Carol']
+        self.assertEqual(self.names(practice_type=Practice.HOSPITAL_AFFILIATED), everyone)
+        self.assertEqual(self.names(practice_type='x'), everyone)
+        self.assertNotIn('practice_type', self.search()['filters'])
 
     def test_filter_by_availability(self):
         self.assertEqual(self.names(available='true'), ['Test Amina', 'Test Brian'])
@@ -137,8 +146,7 @@ class FilterTests(DiscoveryTestCase):
         dressing = service('Dressing changes').pk
         self.assertEqual(self.names(service=dressing, district='Kampala', available='true'),
                          ['Test Amina'])
-        self.assertEqual(self.names(service=dressing, professional_title=Title.MIDWIFE,
-                                    practice_type=Practice.INDEPENDENT), ['Test Carol'])
+        self.assertEqual(self.names(service=dressing, professional_title=Title.MIDWIFE), ['Test Carol'])
         self.assertEqual(self.names(service=dressing, district='Wakiso'), [])
 
     def test_no_matches(self):
@@ -147,7 +155,7 @@ class FilterTests(DiscoveryTestCase):
         self.assertEqual(data['message'], 'No verified professionals match these filters.')
 
     def test_invalid_filters_rejected(self):
-        bad = [{'service': 999999}, {'professional_title': 'surgeon'}, {'practice_type': 'x'},
+        bad = [{'service': 999999}, {'professional_title': 'surgeon'},
                {'available_date': '2000-01-01'}, {'available_date': 'soon'},
                {'page': 0}, {'page_size': 500}]
         for params in bad:
@@ -237,7 +245,7 @@ class ResultContentTests(DiscoveryTestCase):
     def setUp(self):
         super().setUp()
         self.pro = self.make_professional(
-            'Nakato', practice=Practice.HOSPITAL_AFFILIATED,
+            'Nakato', practice=Practice.HOSPITAL_AFFILIATED, affiliated=False,  # its own, below
             services=('Newborn wellbeing checks', 'Dressing changes'),
             licence_expiry_date=date(2099, 12, 31),
         )
@@ -275,7 +283,7 @@ class ResultContentTests(DiscoveryTestCase):
         self.assertEqual(result['qualification'], 'Diploma in Nursing')
         self.assertEqual(result['years_of_experience'], 6)
         self.assertEqual(result['district'], 'Kampala')
-        self.assertEqual(result['practice_type']['label'], 'Hospital-affiliated')
+        self.assertNotIn('practice_type', result)
         self.assertEqual(result['verification']['status'], 'verified')
         self.assertEqual(result['verification']['licence_expiry_date'], '2099-12-31')
         # Only the approved affiliation with an approved hospital is shown.

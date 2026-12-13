@@ -1,0 +1,36 @@
+{% extends "professionals/_layout.html" %}
+
+{% block title %}Appointments | EasyDoctor{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+{% block page_heading %}Appointments{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Respond to home visit requests and manage your accepted visits. Times are Kampala time (EAT).</p>{% endblock %}
+
+{% block page %}
+{% if not verification.is_verified %}
+    <div class="notice">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <p class="mb-0">Your verification is not current ({{ verification.label|lower }}), so you cannot accept new requests. You can still decline requests and manage visits you have already accepted.</p>
+    </div>
+{% endif %}
+
+<nav class="status-tabs" aria-label="Filter by status">
+    {% for tab in tabs %}
+        <a class="status-tab {% if tab.value == status %}active{% endif %}"
+           href="{% url 'professionals:appointments' %}?status={{ tab.value }}"
+           {% if tab.value == status %}aria-current="page"{% endif %}>
+            {{ tab.label }} <span class="status-tab-count">{{ tab.count }}</span>
+        </a>
+    {% endfor %}
+</nav>
+
+<div class="appointment-list">
+    {% for appointment in appointments %}
+        <div class="ed-card appointment-item">{% include "professionals/_appointment_card.html" with actions=True %}</div>
+    {% empty %}
+        <div class="empty-state">
+            <i class="bi bi-calendar2" aria-hidden="true"></i>
+            <p class="mb-0">You have no {{ status }} appointments.</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

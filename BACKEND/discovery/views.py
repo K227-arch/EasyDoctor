@@ -62,7 +62,6 @@ def professional_search(request):
             'service': filters['service'].pk if filters['service'] else None,
             'district': filters['district'] or None,
             'professional_title': filters['professional_title'] or None,
-            'practice_type': filters['practice_type'] or None,
             'available': bool(filters['available'] or filters['available_date']),
             'available_date': filters['available_date'].isoformat() if filters['available_date'] else None,
         },

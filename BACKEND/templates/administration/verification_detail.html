@@ -1,0 +1,121 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Verification {{ record.registration_number }} | EasyDoctor administration{% endblock %}
+{% block page_title %}Verification{% endblock %}
+{% block page_heading %}{% if professional %}{{ professional.user.get_full_name }}{% else %}Verification record{% endif %}{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Check of <strong>{{ record.registration_number }}</strong> with the {{ record.get_professional_council_display }} &middot; {% include "administration/_verification_status.html" %}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-ed-outline" href="{% url 'administration:verifications' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Verification queue</a>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-7 d-grid gap-4 align-content-start">
+        {% if is_open %}
+        <section class="ed-card" aria-labelledby="decision-heading">
+            <h2 class="card-title-ed" id="decision-heading">Record the result of your check</h2>
+            <ol class="steps-list small">
+                <li>Open the <a href="{{ portal_url }}" target="_blank" rel="noopener">Uganda eHealth Professionals Portal<span class="visually-hidden"> (opens in a new tab)</span></a> ({{ portal_url }}).</li>
+                <li>Search for registration number <strong>{{ record.registration_number }}</strong> and compare the name, council and qualification with the details on this page.</li>
+                <li>Record exactly what you found below. A decision cannot be edited afterwards.</li>
+            </ol>
+            {% if form %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include "partials/_form_errors.html" %}
+                    <fieldset class="mb-3">
+                        <legend class="form-label">{{ form.status.label }}<span class="required-mark" aria-hidden="true">*</span></legend>
+                        {% for choice in form.status %}
+                            <div class="form-check">{{ choice.tag }}<label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label></div>
+                        {% endfor %}
+                        {% for error in form.status.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </fieldset>
+                    {% include "partials/_form_field.html" with field=form.source_reference %}
+                    {% include "partials/_form_field.html" with field=form.licence_expiry_date %}
+                    {% include "partials/_form_field.html" with field=form.notes %}
+                    <button type="submit" class="btn btn-ed-primary"><i class="bi bi-check2" aria-hidden="true"></i> Save result</button>
+                </form>
+            {% else %}
+                <p class="notice mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> You do not have permission to record verification decisions.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <section class="ed-card" aria-labelledby="record-heading">
+            <h2 class="card-title-ed" id="record-heading">This verification record</h2>
+            <dl class="detail-list">
+                <div><dt>Status</dt><dd>{% include "administration/_verification_status.html" %}{% if record.is_current %} <span class="small text-muted-ed">(counts as verified now)</span>{% endif %}</dd></div>
+                <div><dt>Registration number</dt><dd>{{ record.registration_number }}</dd></div>
+                <div><dt>Council</dt><dd>{{ record.get_professional_council_display }}</dd></div>
+                <div><dt>Method</dt><dd>{{ record.get_verification_method_display }}</dd></div>
+                <div><dt>Source checked</dt><dd>{{ record.source_reference|default:"&ndash;" }}</dd></div>
+                <div><dt>Licence expiry</dt><dd>{{ record.licence_expiry_date|date:"j F Y"|default:"&ndash;" }}</dd></div>
+                <div><dt>Notes</dt><dd>{{ record.verification_notes|linebreaksbr|default:"&ndash;" }}</dd></div>
+                <div><dt>Checked by</dt><dd>{% if record.checked_by %}{{ record.checked_by.get_full_name }} on {{ record.checked_at|date:"j F Y, H:i" }}{% else %}&ndash;{% endif %}</dd></div>
+                <div><dt>Submitted</dt><dd>{{ record.created_at|date:"j F Y, H:i" }}</dd></div>
+            </dl>
+            {% if professional and not record.matches_current_profile %}
+                <p class="notice mt-3 mb-0"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> The professional's profile now shows different registration details ({{ professional.registration_number }}, {{ professional.get_professional_council_display }}). This record cannot verify them.</p>
+            {% endif %}
+        </section>
+
+        {% if professional %}
+        <section class="ed-card" aria-labelledby="history-records-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="history-records-heading">Previous verification records</h2>
+                {% if can_open_new_check %}
+                    <form method="post" action="{% url 'administration:verification-new-check' professional.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-ed-outline btn-sm"><i class="bi bi-plus-lg" aria-hidden="true"></i> Start a new check</button>
+                    </form>
+                {% endif %}
+            </div>
+            {% if other_records %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th scope="col">Submitted</th><th scope="col">Registration no.</th><th scope="col">Status</th><th scope="col">Checked</th><th scope="col">Notes</th></tr></thead>
+                        <tbody>
+                        {% for other in other_records %}
+                            <tr>
+                                <td><a href="{% url 'administration:verification-detail' other.pk %}">{{ other.created_at|date:"j M Y" }}</a></td>
+                                <td>{{ other.registration_number }}</td>
+                                <td>{% include "administration/_verification_status.html" with record=other %}</td>
+                                <td class="small">{% if other.checked_by %}{{ other.checked_by.get_full_name }}, {{ other.checked_at|date:"j M Y" }}{% else %}&ndash;{% endif %}</td>
+                                <td class="small">{{ other.verification_notes|truncatechars:80|default:"&ndash;" }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted-ed small mb-0">No other verification records for this professional.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+    </div>
+
+    <div class="col-xl-5 d-grid gap-4 align-content-start">
+        {% if professional %}
+        <section class="ed-card" aria-labelledby="profile-heading">
+            <div class="card-heading">
+                <h2 class="card-title-ed mb-0" id="profile-heading">Professional profile</h2>
+                <span class="ed-status {% if state.is_verified %}ed-status-success{% elif state.status == 'rejected' %}ed-status-danger{% else %}ed-status-warning{% endif %}">{{ state.label }}</span>
+            </div>
+            <dl class="detail-list">
+                <div><dt>Name</dt><dd>{% if sections.users %}<a href="{% url 'administration:user-detail' professional.user_id %}">{{ professional.user.get_full_name }}</a>{% else %}{{ professional.user.get_full_name }}{% endif %}</dd></div>
+                <div><dt>Title</dt><dd>{{ professional.get_professional_title_display }}</dd></div>
+                <div><dt>Council</dt><dd>{{ professional.get_professional_council_display }}</dd></div>
+                <div><dt>Registration number</dt><dd>{{ professional.registration_number }}</dd></div>
+                <div><dt>Qualification</dt><dd>{{ professional.qualification }}</dd></div>
+                <div><dt>Experience</dt><dd>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }}</dd></div>
+                <div><dt>District</dt><dd>{{ professional.district }}</dd></div>
+                <div><dt>Email</dt><dd>{{ professional.user.email }}</dd></div>
+                <div><dt>Account</dt><dd>{% if professional.user.is_active %}Active{% else %}Inactive{% endif %}, registered {{ professional.user.date_joined|date:"j M Y" }}</dd></div>
+                <div><dt>Services offered</dt><dd>{% for item in services_offered %}{{ item.service.name }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</dd></div>
+                <div><dt>Affiliations</dt><dd>{% for affiliation in affiliations %}{{ affiliation.position }}, {{ affiliation.hospital.name }} ({{ affiliation.get_status_display|lower }}){% if not forloop.last %}; {% endif %}{% empty %}None{% endfor %}</dd></div>
+            </dl>
+            {% if professional.bio %}<p class="small mt-3 mb-0">{{ professional.bio }}</p>{% endif %}
+        </section>
+        {% endif %}
+        {% include "administration/_history.html" %}
+    </div>
+</div>
+{% endblock %}

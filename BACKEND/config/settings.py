@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import sys
 from pathlib import Path
 
 import environ
@@ -17,10 +18,6 @@ from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-# Shared templates and static assets (CSS, JavaScript, images) live in the
-# FRONTEND folder next to BACKEND.
-FRONTEND_DIR = BASE_DIR.parent / 'FRONTEND'
 
 # Load environment variables from backend/.env (real environment variables win).
 env = environ.Env(
@@ -72,9 +69,12 @@ INSTALLED_APPS = [
     'discovery',
     'appointments',
     'notifications',
+    'payments',
+    'messaging',
     'administration',
     'api',
     'translation',
+    'chatbot',
 ]
 
 # Custom user model (email login + roles). Must be set before the first migration.
@@ -96,7 +96,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [FRONTEND_DIR / 'templates'],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -164,8 +164,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-# Project-wide static files (the design system CSS, site JavaScript, images).
-STATICFILES_DIRS = [FRONTEND_DIR / 'static']
+# Project-wide static files for the Django pages (the design system CSS, site
+# JavaScript, images). The React app keeps its own copies in client/.
+STATICFILES_DIRS = [BASE_DIR / 'static']
 # Where `collectstatic` gathers all static files for deployment.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
@@ -202,6 +203,10 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Private uploads (chat photos): never served from MEDIA_URL, only through
+# views that check who is asking (messaging.views.message_photo).
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
 
 
 # Security
@@ -256,6 +261,32 @@ else:
 
 # The sender address of emails from EasyDoctor.
 DEFAULT_FROM_EMAIL = env('DJANGO_DEFAULT_FROM_EMAIL', default='') or 'webmaster@localhost'
+
+# Booking payments (payments app). Patients pay a non-refundable booking fee
+# by mobile money through MakyPay before a request reaches the professional.
+# Sandbox or live is decided by which MakyPay keys are used. Payments are on
+# only when both keys are set; without them, and always while running the
+# test suite (payment tests switch them on themselves), requests are sent
+# straight to the professional as before.
+MAKYPAY_API_KEY = env('MAKYPAY_API_KEY', default='')
+MAKYPAY_API_SECRET = env('MAKYPAY_API_SECRET', default='')
+MAKYPAY_BASE_URL = env('MAKYPAY_BASE_URL', default='https://wire-api.makylegacy.com/api/v1')
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
+BOOKING_PAYMENTS_ENABLED = bool(MAKYPAY_API_KEY and MAKYPAY_API_SECRET) and not TESTING
+# Sandbox payments succeed instantly; treat them as approved only after this
+# many seconds, so the "approve on your phone" page can be seen working.
+MAKYPAY_SANDBOX_APPROVAL_SECONDS = env.int('MAKYPAY_SANDBOX_APPROVAL_SECONDS', default=10)
+# The booking fee, as a whole-number percentage of the service's price.
+BOOKING_FEE_PERCENT = env.int('BOOKING_FEE_PERCENT', default=25)
+# Public HTTPS address of the MakyPay webhook (/payments/makypay/webhook/),
+# e.g. https://easydoctor.example/payments/makypay/webhook/. Leave empty
+# while the site is not reachable from the internet; payments are then
+# confirmed by the waiting page and `manage.py sync_booking_payments`.
+MAKYPAY_WEBHOOK_URL = env('MAKYPAY_WEBHOOK_URL', default='')
+
+# Where patients can get help, shown on payment pages. Leave empty to hide.
+SUPPORT_PHONE = env('EASYDOCTOR_SUPPORT_PHONE', default='')
+SUPPORT_EMAIL = env('EASYDOCTOR_SUPPORT_EMAIL', default='')
 
 
 # Authentication

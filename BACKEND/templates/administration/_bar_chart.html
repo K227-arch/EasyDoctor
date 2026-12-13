@@ -1,0 +1,24 @@
+{% comment %}
+A single-series horizontal bar chart: one hue, values labelled directly on
+each row, so it reads without colour and works as a table for screen readers.
+  rows     list of {label, value, pct}
+  caption  what the chart shows (also the table caption)
+  unit     optional word after each value in the tooltip, e.g. "appointments"
+{% endcomment %}
+<table class="bar-chart">
+    <caption class="visually-hidden">{{ caption }}</caption>
+    <thead class="visually-hidden"><tr><th scope="col">Category</th><th scope="col">Count</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+        <tr title="{{ row.label }}: {{ row.value }}{% if unit %} {{ unit }}{% endif %}">
+            <th scope="row" class="bar-label">{{ row.label }}{% if row.category %}<small class="d-block text-muted-ed">{{ row.category }}</small>{% endif %}</th>
+            <td class="bar-cell">
+                <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width: {{ row.pct }}%"></span></span>
+                <span class="bar-value">{{ row.value }}</span>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="2" class="text-muted-ed small">No records yet.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>

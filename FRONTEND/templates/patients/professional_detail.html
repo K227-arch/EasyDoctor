@@ -31,7 +31,6 @@
                 <div><dt>Qualification</dt><dd>{{ professional.qualification }}</dd></div>
                 <div><dt>Experience</dt><dd>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }}</dd></div>
                 <div><dt>District</dt><dd>{{ professional.district }}</dd></div>
-                <div><dt>Practice</dt><dd>{{ professional.get_practice_type_display }}</dd></div>
             </dl>
         </section>
 
@@ -55,12 +54,30 @@
 
         <section class="ed-card" aria-labelledby="services-heading">
             <h2 class="card-title-ed" id="services-heading">Services offered</h2>
+            {% if payments_enabled %}
+                <p class="text-muted-ed small">Prices are per home visit. To confirm a booking you pay a <strong>non-refundable booking fee of {{ booking_fee_percent }}%</strong> of the price by mobile money when you request it.</p>
+            {% endif %}
             {% regroup professional.discovery_services by service.category.name as service_groups %}
             {% for group in service_groups %}
                 <h3 class="service-group-title">{{ group.grouper }}</h3>
-                <ul class="tag-list mb-3">
-                    {% for assignment in group.list %}<li class="tag">{{ assignment.service.name }}</li>{% endfor %}
-                </ul>
+                {% if payments_enabled %}
+                    <ul class="service-price-list mb-3">
+                        {% for assignment in group.list %}
+                            <li>
+                                <span>{{ assignment.service.name }}</span>
+                                {% if assignment.service.price %}
+                                    <span class="text-end"><strong>UGX {{ assignment.service.price|floatformat:"0g" }}</strong><br><span class="text-muted-ed small">Booking fee UGX {{ assignment.service.booking_fee|floatformat:"0g" }}</span></span>
+                                {% else %}
+                                    <span class="text-muted-ed small">Not available to book yet</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <ul class="tag-list mb-3">
+                        {% for assignment in group.list %}<li class="tag">{{ assignment.service.name }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
             {% endfor %}
         </section>
     </div>

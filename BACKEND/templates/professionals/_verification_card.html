@@ -1,0 +1,28 @@
+{% comment %}
+Verification status with an explanation.  verification: a VerificationState
+Reviewers' notes are never shown; only the status.
+{% endcomment %}
+<div class="verification-card verification-{{ verification.status }}">
+    <div class="verification-card-head">
+        <span class="icon-tile"><i class="bi {% if verification.status == 'verified' %}bi-patch-check{% elif verification.status == 'rejected' %}bi-x-octagon{% elif verification.status == 'expired' %}bi-calendar-x{% else %}bi-hourglass-split{% endif %}" aria-hidden="true"></i></span>
+        <div>
+            <h2 class="card-title-ed mb-1">Verification status</h2>
+            {% include "professionals/_verification_badge.html" %}
+        </div>
+    </div>
+    {% if verification.status == 'verified' %}
+        <p class="mb-0">Your registration has been verified. Patients can find you once you offer services and have open time slots.{% if verification.licence_expiry_date %} Your licence is recorded as valid until {{ verification.licence_expiry_date|date:"j F Y" }}.{% endif %}</p>
+    {% elif verification.status == 'rejected' %}
+        <p class="mb-0">We could not verify your registration details, so patients cannot find or book you. Please contact an EasyDoctor administrator.</p>
+    {% elif verification.status == 'expired' %}
+        <p class="mb-0">
+            Your verification has expired, so patients cannot find or book you.
+            {% if verification.recheck_pending %}A new check of your renewed licence is waiting for an administrator.{% else %}It will be checked again once your licence has been renewed.{% endif %}
+        </p>
+    {% else %}
+        <p class="mb-0">
+            {% if verification.under_review %}An administrator is checking your registration with your professional council.{% else %}An administrator will check your registration number with your professional council.{% endif %}
+            Patients cannot find or book you until you are verified. You can set up your services and availability in the meantime.
+        </p>
+    {% endif %}
+</div>

@@ -6,6 +6,7 @@ One appointment, seen by the professional it is assigned to.
 The patient's phone number is shown only while the appointment is open.
 Every action is a POST to the server, which applies appointments.services.
 {% endcomment %}
+{% load messaging %}
 <article class="appointment-card">
     <div class="appointment-date" aria-hidden="true">
         <span class="appointment-day">{{ appointment.date|date:"d" }}</span>
@@ -24,6 +25,7 @@ Every action is a POST to the server, which applies appointments.services.
                 <li><i class="bi bi-telephone" aria-hidden="true"></i><a href="tel:{{ appointment.contact_number }}"><span class="visually-hidden">Patient contact number: </span>{{ appointment.contact_number }}</a></li>
             {% endif %}
         </ul>
+        {% chat_link appointment request.user %}
         {% if appointment.notes and appointment.is_active %}
             <p class="appointment-note"><strong>Patient's note:</strong> {{ appointment.notes }}</p>
         {% endif %}

@@ -1,0 +1,19 @@
+{% comment %}
+A GET filter bar for `form`. reset_url: where "Clear" goes. Hidden `keep`
+value (e.g. the current tab) is kept when filtering.
+{% endcomment %}
+<form class="ed-card admin-filters" method="get" role="search">
+    {% if keep_name %}<input type="hidden" name="{{ keep_name }}" value="{{ keep_value }}">{% endif %}
+    <div class="row g-3 align-items-end">
+        {% for field in form %}
+            <div class="col-sm-6 col-lg">
+                <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+        {% endfor %}
+        <div class="col-lg-auto d-flex gap-2">
+            <button type="submit" class="btn btn-ed-primary"><i class="bi bi-search" aria-hidden="true"></i> Filter</button>
+            {% if form.has_filters %}<a class="btn btn-ed-outline" href="{{ reset_url }}">Clear</a>{% endif %}
+        </div>
+    </div>
+</form>

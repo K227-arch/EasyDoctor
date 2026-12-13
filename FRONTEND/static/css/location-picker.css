@@ -1,0 +1,130 @@
+/*
+ * Location picker (templates/partials/_location_picker.html).
+ * Self-contained so it also works in the Django admin, which does not load
+ * easydoctor.css; the fallbacks are the EasyDoctor colours.
+ */
+.location-picker {
+    margin: 0 0 1rem;
+    padding: 1rem;
+    border: 1px solid var(--ed-line, #E6DFD3);
+    border-radius: var(--ed-radius, 1rem);
+    background: var(--ed-ivory-50, #FAF8F4);
+}
+
+.location-picker-label {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    color: var(--ed-navy, #182638);
+}
+
+.location-picker-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.location-picker-query {
+    flex: 1 1 14rem;
+    min-width: 0;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--ed-line, #E6DFD3);
+    border-radius: var(--ed-radius-sm, 0.625rem);
+    background: #fff;
+    color: var(--ed-navy, #182638);
+    font: inherit;
+}
+
+.location-picker-query:focus {
+    outline: none;
+    border-color: var(--ed-gold, #B49A72);
+    box-shadow: 0 0 0 3px rgba(180, 154, 114, 0.25);
+}
+
+.location-picker-button {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--ed-navy, #182638);
+    border-radius: var(--ed-radius-pill, 50rem);
+    background: var(--ed-navy, #182638);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.location-picker-button:hover:not(:disabled) {
+    background: var(--ed-slate, #34465B);
+}
+
+.location-picker-locate {
+    background: #fff;
+    color: var(--ed-navy, #182638);
+}
+
+.location-picker-locate:hover:not(:disabled) {
+    background: var(--ed-navy, #182638);
+    color: #fff;
+}
+
+.location-picker-button:focus-visible {
+    outline: 3px solid var(--ed-gold, #B49A72);
+    outline-offset: 2px;
+}
+
+.location-picker-button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.location-picker-results {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0.25rem;
+    border: 1px solid var(--ed-line, #E6DFD3);
+    border-radius: var(--ed-radius-sm, 0.625rem);
+    background: #fff;
+}
+
+.location-picker-results button {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: none;
+    color: var(--ed-navy, #182638);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.location-picker-results button:hover,
+.location-picker-results button:focus-visible {
+    background: var(--ed-gold-100, #EFE6D8);
+    outline: none;
+}
+
+.location-picker-map {
+    height: 280px;
+    border-radius: var(--ed-radius-sm, 0.625rem);
+    overflow: hidden;
+    background: var(--ed-line, #E6DFD3);
+    z-index: 0; /* keep Leaflet's panes under the site's dropdowns and modals */
+}
+
+.location-picker-status {
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    color: var(--ed-muted, #5A6677);
+}
+
+/* Map failed to load: keep only the message; the form fields still work. */
+.location-picker.is-unavailable .location-picker-controls,
+.location-picker.is-unavailable .location-picker-results,
+.location-picker.is-unavailable .location-picker-map {
+    display: none;
+}

@@ -6,11 +6,12 @@ applied by the models and services they call.
 
 from django import forms
 
-from accounts.forms import StyledFormMixin
+from accounts.forms import StyledFormMixin, normalize_phone_number
 from accounts.models import User
 from appointments.models import AppointmentStatus
 from hospitals.models import ApprovalStatus, Hospital
 from notifications.models import NotificationType
+from payments.models import PaymentStatus
 from professionals.models import ProfessionalProfile
 from verification.models import OFFICIAL_PORTAL_URL, VerificationStatus
 
@@ -64,9 +65,60 @@ class VerificationFilterForm(FilterForm):
 class HospitalFilterForm(FilterForm):
     q = forms.CharField(label='Search', required=False, max_length=100,
                         widget=forms.TextInput(attrs={'placeholder': 'Name, registration number or district'}))
+    district = forms.CharField(label='District', required=False, max_length=100,
+                               widget=forms.TextInput(attrs={'placeholder': 'e.g. Kampala'}))
     status = forms.ChoiceField(label='Status', required=False, choices=_any('All statuses', ApprovalStatus.choices))
     facility_type = forms.ChoiceField(label='Facility type', required=False,
                                       choices=_any('All facility types', Hospital.FacilityType.choices))
+
+
+class HospitalForm(StyledFormMixin, forms.ModelForm):
+    """
+    Add or edit a hospital. The status is deliberately not a field: a new
+    hospital is always Pending, and approval is a separate review action
+    (hospitals.review_hospital). The model validates everything on save.
+    """
+
+    class Meta:
+        model = Hospital
+        fields = (
+            'name', 'facility_type', 'registration_number', 'district', 'address',
+            'phone_number', 'email', 'website', 'latitude', 'longitude', 'description',
+        )
+        labels = {
+            'name': 'Hospital name',
+            'registration_number': 'Official registration number',
+            'address': 'Physical address',
+            'email': 'Email address',
+        }
+        help_texts = {
+            'registration_number': (
+                'As issued by the licensing authority, if the facility has one. '
+                'Leave it blank rather than guessing.'
+            ),
+            'latitude': 'Optional. Decimal degrees, e.g. 0.347596.',
+            'longitude': 'Optional. Decimal degrees, e.g. 32.582520.',
+            'phone_number': 'For example 0414 123 456 or +256414123456.',
+        }
+        widgets = {'description': forms.Textarea(attrs={'rows': 3, 'maxlength': 2000})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['facility_type'].choices = [('', 'Select a facility type')] + [
+            c for c in self.fields['facility_type'].choices if c[0] != ''
+        ]
+        self.fields['phone_number'].widget.input_type = 'tel'
+
+    def clean_phone_number(self):
+        return normalize_phone_number(self.cleaned_data['phone_number'])
+
+    def save(self, commit=True):
+        hospital = super().save(commit=False)
+        if hospital._state.adding:
+            hospital.status = ApprovalStatus.PENDING
+        if commit:
+            hospital.save()
+        return hospital
 
 
 class AffiliationFilterForm(FilterForm):
@@ -86,6 +138,18 @@ class AppointmentFilterForm(FilterForm):
                                    widget=forms.TextInput(attrs={'placeholder': 'Professional name or email'}))
     date_from = forms.DateField(label='Visit date from', required=False, widget=DATE_INPUT)
     date_to = forms.DateField(label='Visit date to', required=False, widget=DATE_INPUT)
+
+
+class PaymentFilterForm(FilterForm):
+    q = forms.CharField(label='Search', required=False, max_length=100,
+                        widget=forms.TextInput(attrs={'placeholder': 'Patient, phone or reference (EDP-...)'}))
+    status = forms.ChoiceField(label='Status', required=False,
+                               choices=_any('All statuses', PaymentStatus.choices))
+    attention = forms.ChoiceField(label='Show', required=False, choices=[
+        ('', 'All payments'), ('yes', 'Needs attention only'),
+    ])
+    date_from = forms.DateField(label='Started from', required=False, widget=DATE_INPUT)
+    date_to = forms.DateField(label='Started to', required=False, widget=DATE_INPUT)
 
 
 class NotificationFilterForm(FilterForm):
@@ -149,3 +213,4 @@ class CancelAppointmentForm(StyledFormMixin, forms.Form):
         help_text='Shown to the patient and the professional.',
         widget=forms.Textarea(attrs={'rows': 3}),
     )
+

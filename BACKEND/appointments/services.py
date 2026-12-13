@@ -53,7 +53,7 @@ def _professional_profile(user):
 def visible_appointments(acting_user):
     """The appointments this user may see: their own as patient or professional."""
     base = Appointment.objects.select_related(
-        'patient__user', 'professional__user', 'service__category', 'slot',
+        'patient__user', 'professional__user', 'service__category', 'slot', 'booking_payment',
     )
     if patient := _patient_profile(acting_user):
         return base.filter(patient=patient)
@@ -142,11 +142,23 @@ def _own_professional_appointment(acting_user, appointment):
 
 
 def accept_appointment(acting_user, appointment):
+    """
+    Appointments requested under the hospital-affiliation rule need the
+    professional to be eligible now (professionals.eligibility). Earlier
+    (grandfathered) appointments keep the earlier rule: current verification.
+    """
     _own_professional_appointment(acting_user, appointment)
+    from professionals.eligibility import PROFESSIONAL_MESSAGES, check_eligibility
     from verification.services import is_professional_verified
 
     if not is_professional_verified(appointment.professional):
         raise ValidationError('Your verification is not current, so you cannot accept appointments.')
+    if appointment.affiliation_required:
+        missing = check_eligibility(appointment.professional).missing
+        if missing:
+            raise ValidationError(
+                f'{PROFESSIONAL_MESSAGES[missing[0]]} You cannot accept this appointment until then.'
+            )
     return _change_status(appointment, AppointmentStatus.ACCEPTED,
                           allowed_from=(AppointmentStatus.PENDING,),
                           on_success=notify.appointment_accepted)

@@ -92,7 +92,18 @@ class ProfessionalProfile(models.Model):
         blank=True,
         help_text='Optional practice address.',
     )
-    practice_type = models.CharField(max_length=30, choices=PracticeType.choices)
+    # Legacy: kept so existing values are not lost, but no longer collected,
+    # edited, searched or shown. It is not evidence of a hospital affiliation;
+    # only approved HospitalAffiliation records are (hospitals app).
+    practice_type = models.CharField(
+        max_length=30,
+        choices=PracticeType.choices,
+        blank=True,
+        help_text=(
+            'Legacy self-declared value, no longer used. Hospital affiliation is '
+            'shown only by approved hospital affiliation records.'
+        ),
+    )
 
     # System
     created_at = models.DateTimeField('created at', auto_now_add=True)

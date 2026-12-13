@@ -11,16 +11,18 @@ from .models import ProfessionalProfile
 class ProfessionalProfileAdmin(admin.ModelAdmin):
     list_display = (
         'professional_email', 'professional_name', 'professional_title',
-        'registration_number', 'professional_council', 'practice_type',
+        'registration_number', 'professional_council',
         'district', 'created_at',
     )
-    list_filter = ('professional_title', 'professional_council', 'practice_type')
+    list_filter = ('professional_title', 'professional_council')
     search_fields = (
         'user__email', 'user__first_name', 'user__last_name', 'registration_number',
     )
     list_select_related = ('user',)
     autocomplete_fields = ('user',)  # only Healthcare Professional users are offered
-    readonly_fields = ('user_account_link', 'created_at', 'updated_at')
+    # practice_type is legacy: shown read-only so old values stay visible, never
+    # edited. Hospital affiliation comes only from approved affiliation records.
+    readonly_fields = ('user_account_link', 'practice_type', 'created_at', 'updated_at')
     inlines = (ProfessionalServiceInline,)
 
     fieldsets = (
@@ -31,7 +33,8 @@ class ProfessionalProfileAdmin(admin.ModelAdmin):
                 'qualification', 'years_of_experience', 'bio', 'profile_picture',
             ),
         }),
-        ('Location and practice', {'fields': ('district', 'address', 'practice_type')}),
+        ('Location', {'fields': ('district', 'address')}),
+        ('Legacy', {'fields': ('practice_type',), 'classes': ('collapse',)}),
         ('Record dates', {'fields': ('created_at', 'updated_at')}),
     )
 

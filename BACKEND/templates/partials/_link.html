@@ -1,0 +1,12 @@
+{% comment %}
+A link to a page that may not exist yet.
+
+  url      the resolved URL, or empty while the page does not exist
+  label    the link text
+  feature  what is not available yet, for the "coming soon" message
+  classes  CSS classes for the <a> (optional)
+  icon     a Bootstrap Icon class shown after the label (optional)
+
+Example:
+  {% include "partials/_link.html" with url=frontend_links.login label="Login" feature="Signing in" classes="nav-link" %}
+{% endcomment %}{% if url %}<a class="{{ classes }}" href="{{ url }}">{{ label }}{% if icon %} <i class="bi {{ icon }}" aria-hidden="true"></i>{% endif %}</a>{% else %}<a class="{{ classes }}" href="#" role="button" data-coming-soon="{{ feature|default:label }}">{{ label }}{% if icon %} <i class="bi {{ icon }}" aria-hidden="true"></i>{% endif %}</a>{% endif %}

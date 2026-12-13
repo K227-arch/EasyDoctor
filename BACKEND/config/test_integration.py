@@ -28,6 +28,8 @@ from django.urls import Resolver404, resolve, reverse
 from accounts.models import User
 from appointments.models import Appointment, AppointmentStatus
 from availability.models import AvailabilitySlot, kampala_now
+from hospitals.models import ApprovalStatus
+from hospitals.testing import approved_hospital
 from notifications.models import Notification, NotificationType
 from professionals.models import ProfessionalProfile
 from services.models import HomeCareService, ServiceCategory
@@ -47,7 +49,6 @@ PROFESSIONAL_FORM = {
     'professional_council': ProfessionalProfile.ProfessionalCouncil.UNMC,
     'registration_number': 'UNMC/12345', 'qualification': 'Diploma in Nursing',
     'years_of_experience': '6', 'district': 'Kampala',
-    'practice_type': ProfessionalProfile.PracticeType.INDEPENDENT,
     'password1': PASSWORD, 'password2': PASSWORD,
 }
 
@@ -114,11 +115,32 @@ class IntegrationTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 302, 'the verification decision was not accepted')
 
+    def admin_approves_affiliation_request(self, client, profile):
+        """
+        The professional requests an affiliation with an approved hospital on
+        their affiliations page, and an administrator approves it on the
+        administrator dashboard.
+        """
+        hospital = approved_hospital()
+        client.post(reverse('professionals:affiliations'), {
+            'hospital': hospital.pk, 'position': 'Ward Nurse', 'start_date': '2024-01-15',
+        })
+        affiliation = profile.hospital_affiliations.get(hospital=hospital, status=ApprovalStatus.PENDING)
+        self.admin_client.post(reverse('administration:affiliation-review', args=[affiliation.pk]),
+                               {'action': 'approve'})
+        affiliation.refresh_from_db()
+        self.assertEqual(affiliation.status, ApprovalStatus.APPROVED, 'the affiliation was not approved')
+        return affiliation
+
     def ready_professional(self, client):
-        """A professional registered, verified, offering a service, with two open slots."""
+        """
+        A professional registered, verified, with an approved hospital
+        affiliation, offering a service, with two open slots.
+        """
         self.register_professional(client)
         profile = ProfessionalProfile.objects.get(user__email=PROFESSIONAL_FORM['email'])
         self.admin_verifies(profile)
+        self.admin_approves_affiliation_request(client, profile)
         service = HomeCareService.objects.get(name='Dressing changes')
         client.post(reverse('professionals:services'), {'services': [service.pk]})
         day = kampala_now().date() + timedelta(days=2)
@@ -310,7 +332,7 @@ class PatientJourneyTests(IntegrationTestCase):
         self.assertEqual(self.search(district='Gulu'), [])
         self.assertEqual(self.search(professional_title='nurse'), [self.profile])
         self.assertEqual(self.search(professional_title='doctor'), [])
-        self.assertEqual(self.search(practice_type='independent', available='on'), [self.profile])
+        self.assertEqual(self.search(practice_type='hospital_affiliated', available='on'), [self.profile])  # ignored
         self.assertEqual(self.search(available_date=slot_day), [self.profile])
         later = (self.slots[0].date + timedelta(days=5)).isoformat()
         self.assertEqual(self.search(available_date=later), [])
@@ -462,7 +484,6 @@ class ProfessionalJourneyTests(IntegrationTestCase):
         response = self.client.post(reverse('professionals:profile'), {
             'phone_number': '+256772000999', 'bio': 'Home nursing for 6 years.', 'qualification': 'BSc Nursing',
             'years_of_experience': '7', 'district': 'Wakiso', 'address': 'Kira',
-            'practice_type': ProfessionalProfile.PracticeType.INDEPENDENT,
             'registration_number': 'FAKE/1', 'professional_council': 'umdpc',  # not editable here
         }, follow=True)
         self.assertContains(response, 'Your profile has been updated.')
@@ -525,12 +546,16 @@ class ProfessionalJourneyTests(IntegrationTestCase):
         day = kampala_now().date() + timedelta(days=2)
         self.client.post(reverse('professionals:availability'),
                          {'date': day.isoformat(), 'start_time': '09:00', 'end_time': '10:00'})
+        # Verified, with a service and a slot, but no approved hospital affiliation yet.
+        self.assertEqual(list(patient.get(search).context['page'].object_list), [])
+        self.admin_approves_affiliation_request(self.client, self.profile)
         self.assertEqual(list(patient.get(search).context['page'].object_list), [self.profile])
         readiness = self.client.get(reverse('professionals:dashboard')).context['readiness']
         self.assertTrue(readiness['bookable'])
 
     def test_responding_to_requests(self):
         self.admin_verifies(self.profile)
+        self.admin_approves_affiliation_request(self.client, self.profile)
         service = HomeCareService.objects.get(name='Dressing changes')
         self.client.post(reverse('professionals:services'), {'services': [service.pk]})
         day = kampala_now().date() + timedelta(days=2)
@@ -573,6 +598,7 @@ class ProfessionalJourneyTests(IntegrationTestCase):
     def test_professional_cannot_act_on_another_professionals_appointment(self):
         other = Client()
         self.admin_verifies(self.profile)
+        self.admin_approves_affiliation_request(self.client, self.profile)
         service = HomeCareService.objects.get(name='Dressing changes')
         self.client.post(reverse('professionals:services'), {'services': [service.pk]})
         day = kampala_now().date() + timedelta(days=2)

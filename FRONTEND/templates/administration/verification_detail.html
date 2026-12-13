@@ -106,7 +106,7 @@
                 <div><dt>Registration number</dt><dd>{{ professional.registration_number }}</dd></div>
                 <div><dt>Qualification</dt><dd>{{ professional.qualification }}</dd></div>
                 <div><dt>Experience</dt><dd>{{ professional.years_of_experience }} year{{ professional.years_of_experience|pluralize }}</dd></div>
-                <div><dt>Practice</dt><dd>{{ professional.get_practice_type_display }} &middot; {{ professional.district }}</dd></div>
+                <div><dt>District</dt><dd>{{ professional.district }}</dd></div>
                 <div><dt>Email</dt><dd>{{ professional.user.email }}</dd></div>
                 <div><dt>Account</dt><dd>{% if professional.user.is_active %}Active{% else %}Inactive{% endif %}, registered {{ professional.user.date_joined|date:"j M Y" }}</dd></div>
                 <div><dt>Services offered</dt><dd>{% for item in services_offered %}{{ item.service.name }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</dd></div>

@@ -278,8 +278,17 @@ class PatientVisibilityTests(TestCase):
     """Only open slots of currently verified professionals are shown."""
 
     def setUp(self):
+        from hospitals.testing import approve_affiliation
+        from services.models import HomeCareService, ProfessionalService
+
         self.reviewer = make_reviewer()
         self.pro = make_professional()
+        # Being bookable also needs an approved hospital affiliation and an
+        # active service (professionals.eligibility); these tests are about verification.
+        approve_affiliation(self.pro)
+        ProfessionalService.objects.create(
+            professional=self.pro, service=HomeCareService.objects.get(name='Dressing changes'),
+        )
         self.slot = slot(self.pro)
 
     def visible(self):

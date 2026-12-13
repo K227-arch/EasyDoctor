@@ -120,7 +120,18 @@ function AppointmentCard({ appointment: a, highlighted, onChanged }) {
             <li><i className="bi bi-person" aria-hidden="true"></i>{`${a.professional}, ${a.professional_title}`}</li>
             <li><i className="bi bi-clock" aria-hidden="true"></i><time dateTime={`${a.date}T${a.start_time}`}>{a.when}</time></li>
             <li><i className="bi bi-geo-alt" aria-hidden="true"></i>{a.location}</li>
+            {a.booking_payment && (
+              <li><i className="bi bi-receipt" aria-hidden="true"></i>{`Booking fee paid: UGX ${Number(a.booking_payment.amount).toLocaleString('en-US')} on ${a.booking_payment.paid_on} (non-refundable), reference ${a.booking_payment.reference}`}</li>
+            )}
           </ul>
+          {a.chat && (
+            <div className="appointment-chat">
+              <AppLink className="btn btn-ed-outline btn-sm chat-link" href={a.chat.url}>
+                <i className="bi bi-chat-dots" aria-hidden="true"></i> Messages
+                {a.chat.unread > 0 && <> <span className="chat-link-badge">{a.chat.unread}<span className="visually-hidden"> unread</span></span></>}
+              </AppLink>
+            </div>
+          )}
         </div>
       </div>
 

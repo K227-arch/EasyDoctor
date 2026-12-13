@@ -148,6 +148,16 @@ class ProfessionalProfileModelTests(TestCase):
         )
         self.assertEqual(ProfessionalProfile.objects.filter(registration_number='12345').count(), 2)
 
+    def test_practice_type_is_optional_legacy_data(self):
+        # No longer collected, so it may be blank; existing values are kept.
+        blank = ProfessionalProfile.objects.create(user=self.pro, **profile_data(practice_type=''))
+        self.assertEqual(blank.practice_type, '')
+        other = ProfessionalProfile.objects.create(
+            user=make_user('doctor3@example.com'), **profile_data(registration_number='UMDPC/999'),
+        )
+        other.refresh_from_db()
+        self.assertEqual(other.practice_type, Practice.INDEPENDENT)
+
     def test_choices_and_ranges_validated(self):
         bad_values = [
             {'professional_title': 'surgeon-general'},
@@ -255,11 +265,17 @@ class ProfessionalProfileAdminTests(TestCase):
         for query in (
             '', '?q=doctor@example', '?q=Test+User', '?q=UMDPC/12345',
             '?professional_title=doctor', '?professional_council=umdpc',
-            '?practice_type=independent',
         ):
             response = self.client.get(base + query)
             self.assertEqual(response.status_code, 200, query)
             self.assertContains(response, 'doctor@example.com')
+
+    def test_practice_type_is_read_only_legacy_in_admin(self):
+        response = self.client.get('/admin/professionals/professionalprofile/')
+        self.assertNotContains(response, 'By practice type')
+        response = self.client.get(f'/admin/professionals/professionalprofile/{self.profile.pk}/change/')
+        self.assertNotContains(response, 'name="practice_type"')  # shown, not editable
+        self.assertContains(response, 'Independent')  # the stored value is kept and visible
 
     def test_change_page_links_to_user_account(self):
         response = self.client.get(f'/admin/professionals/professionalprofile/{self.profile.pk}/change/')

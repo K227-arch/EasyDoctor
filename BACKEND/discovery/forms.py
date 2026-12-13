@@ -24,9 +24,6 @@ class ProfessionalSearchForm(forms.Form):
     professional_title = forms.ChoiceField(
         choices=_blank_choice(ProfessionalProfile.ProfessionalTitle.choices), required=False,
     )
-    practice_type = forms.ChoiceField(
-        choices=_blank_choice(ProfessionalProfile.PracticeType.choices), required=False,
-    )
     available = forms.BooleanField(
         required=False, help_text='Only professionals with upcoming open slots.',
     )
@@ -55,7 +52,6 @@ class ProfessionalSearchForm(forms.Form):
             'service': data.get('service'),
             'district': data.get('district', ''),
             'professional_title': data.get('professional_title', ''),
-            'practice_type': data.get('practice_type', ''),
             'available': data.get('available', False),
             'available_date': data.get('available_date'),
         }

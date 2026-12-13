@@ -1,0 +1,30 @@
+{% comment %}
+One form field with its label, help text and validation errors.
+  field     a bound field, e.g. form.email
+  password  set to show a show/hide button (optional)
+Widget classes (form-control, is-invalid, aria-describedby) come from
+accounts.forms.StyledFormMixin.
+{% endcomment %}
+<div class="ed-field">
+    <label class="form-label" for="{{ field.id_for_label }}">
+        {{ field.label }}{% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+    </label>
+    {% if password %}
+        <div class="password-field">
+            {{ field }}
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+        </div>
+    {% else %}
+        {{ field }}
+    {% endif %}
+    {% if field.errors %}
+        <div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">
+            {% for error in field.errors %}<i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        </div>
+    {% endif %}
+    {% if field.help_text %}
+        <div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>
+    {% endif %}
+</div>

@@ -1,0 +1,73 @@
+{% extends "administration/_layout.html" %}
+
+{% block title %}Appointment #{{ appointment.pk }} | EasyDoctor administration{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+{% block page_heading %}Appointment #{{ appointment.pk }}{% endblock %}
+{% block page_intro %}<p class="app-page-intro">{{ appointment.service.name }} &middot; {{ appointment.date|date:"l j F Y" }}, {{ appointment.start_time|time:"H:i" }}&ndash;{{ appointment.end_time|time:"H:i" }} (Kampala time) &middot; {% include "patients/_appointment_status.html" %}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-ed-outline" href="{% url 'administration:appointments' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> All appointments</a>{% endblock %}
+
+{% block page %}
+<div class="row g-4">
+    <div class="col-xl-8 d-grid gap-4 align-content-start">
+        {% if appointment.status == 'cancelled' %}
+        <section class="ed-card" aria-labelledby="cancellation-heading">
+            <h2 class="card-title-ed" id="cancellation-heading">Cancellation</h2>
+            <dl class="detail-list">
+                <div><dt>Cancelled by</dt><dd>{{ appointment.get_cancelled_by_display }}{% if appointment.cancelled_by == 'patient' %} ({{ appointment.patient.user.get_full_name }}){% elif appointment.cancelled_by == 'professional' %} ({{ appointment.professional.user.get_full_name }}){% elif cancelled_by_admin_user %} ({{ cancelled_by_admin_user.get_full_name }}, {{ cancelled_by_admin_user.email }}){% endif %}</dd></div>
+                <div><dt>Cancelled on</dt><dd>{{ appointment.cancelled_at|date:"j F Y, H:i" }}</dd></div>
+                <div><dt>Reason</dt><dd>{{ appointment.cancellation_reason|linebreaksbr|default:"No reason given" }}</dd></div>
+            </dl>
+        </section>
+        {% endif %}
+
+        <section class="ed-card" aria-labelledby="appointment-heading">
+            <h2 class="card-title-ed" id="appointment-heading">Appointment details</h2>
+            <dl class="detail-list">
+                <div><dt>Status</dt><dd>{% include "patients/_appointment_status.html" %}</dd></div>
+                <div><dt>Service</dt><dd>{{ appointment.service.name }} ({{ appointment.service.category.name }})</dd></div>
+                <div><dt>Visit time</dt><dd>{{ appointment.date|date:"l j F Y" }}, {{ appointment.start_time|time:"H:i" }}&ndash;{{ appointment.end_time|time:"H:i" }}</dd></div>
+                <div><dt>Patient</dt><dd>{% if sections.users %}<a href="{% url 'administration:user-detail' appointment.patient.user_id %}">{{ appointment.patient.user.get_full_name }}</a>{% else %}{{ appointment.patient.user.get_full_name }}{% endif %}</dd></div>
+                <div><dt>Professional</dt><dd>{% if sections.users %}<a href="{% url 'administration:user-detail' appointment.professional.user_id %}">{{ appointment.professional.user.get_full_name }}</a>{% else %}{{ appointment.professional.user.get_full_name }}{% endif %} &middot; {{ appointment.professional.get_professional_title_display }}</dd></div>
+                <div><dt>Visit address</dt><dd>{{ appointment.address }}, {{ appointment.district }}</dd></div>
+                <div><dt>Contact number</dt><dd>{{ appointment.contact_number }}</dd></div>
+                <div><dt>Patient's note</dt><dd>{{ appointment.notes|linebreaksbr|default:"&ndash;" }}</dd></div>
+                <div><dt>Requested</dt><dd>{{ appointment.created_at|date:"j F Y, H:i" }}</dd></div>
+                <div><dt>Last updated</dt><dd>{{ appointment.updated_at|date:"j F Y, H:i" }}</dd></div>
+            </dl>
+        </section>
+
+        {% if cancel_form %}
+        <section class="ed-card" aria-labelledby="cancel-heading">
+            <h2 class="card-title-ed" id="cancel-heading">Cancel on behalf of EasyDoctor</h2>
+            <p class="small text-muted-ed">The cancellation is recorded as made by an administrator (your account is logged). The patient and the professional are both notified with your reason. A cancelled appointment cannot be reopened.</p>
+            <form method="post" action="{% url 'administration:appointment-cancel' appointment.pk %}">
+                {% csrf_token %}
+                {% include "partials/_form_field.html" with field=cancel_form.reason %}
+                <button type="submit" class="btn btn-danger" data-confirm="Cancel this appointment? This cannot be undone."><i class="bi bi-x-circle" aria-hidden="true"></i> Cancel appointment</button>
+            </form>
+        </section>
+        {% elif appointment.status != 'pending' and appointment.status != 'accepted' %}
+            <p class="small text-muted-ed mb-0"><i class="bi bi-lock" aria-hidden="true"></i> This appointment is closed and is kept as history. It cannot be edited or reopened.</p>
+        {% endif %}
+
+        <section class="ed-card" aria-labelledby="notifications-heading">
+            <h2 class="card-title-ed" id="notifications-heading">Notifications sent</h2>
+            {% if notifications %}
+                <ul class="admin-list">
+                {% for notification in notifications %}
+                    <li>
+                        <span>{{ notification.title }}</span>
+                        <span class="small text-muted-ed">To {{ notification.recipient.get_full_name }} &middot; {{ notification.created_at|date:"j M Y, H:i" }} &middot; {% if notification.is_read %}read{% else %}unread{% endif %}</span>
+                    </li>
+                {% endfor %}
+                </ul>
+            {% else %}
+                <p class="small text-muted-ed mb-0">No notifications recorded for this appointment.</p>
+            {% endif %}
+        </section>
+    </div>
+    <div class="col-xl-4">
+        {% include "administration/_history.html" %}
+    </div>
+</div>
+{% endblock %}

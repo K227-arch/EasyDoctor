@@ -16,6 +16,7 @@ from appointments.models import Appointment, AppointmentStatus, CancelledBy
 from appointments.services import accept_appointment, reject_appointment, request_appointment
 from availability.models import AvailabilitySlot, kampala_now
 from hospitals.models import Hospital, HospitalAffiliation
+from hospitals.testing import approve_affiliation
 from notifications.models import Notification, NotificationType
 from professionals.models import ProfessionalProfile
 from services.models import HomeCareService, ProfessionalService, ServiceCategory
@@ -73,7 +74,8 @@ class PatientDashboardTestCase(TestCase):
 
     def make_professional(self, last_name, *, title=Title.NURSE, district='Kampala',
                           practice=Practice.INDEPENDENT, services=('Dressing changes',),
-                          verify=True, expired=False, slots=1, bio='', **verify_extra):
+                          verify=True, expired=False, slots=1, bio='', affiliated=True, **verify_extra):
+        """affiliated: give them an approved hospital affiliation (needed to be bookable)."""
         n = next(_counter)
         user = User.objects.create_user(
             f'{last_name.lower()}{n}@example.com', None, first_name='Grace', last_name=last_name,
@@ -87,6 +89,8 @@ class PatientDashboardTestCase(TestCase):
         )
         for name in services:
             ProfessionalService.objects.create(professional=profile, service=service(name))
+        if affiliated:
+            approve_affiliation(profile)
         if verify:
             record = profile.verification_records.get(status=VerificationStatus.PENDING)
             record.record_decision(
@@ -247,7 +251,8 @@ class ProfessionalSearchTests(PatientDashboardTestCase):
         self.assertEqual(self.names(service=service('Wound cleaning').pk), ['Akello'])
         self.assertEqual(self.names(district='wakiso'), ['Mugisha'])
         self.assertEqual(self.names(professional_title=Title.DOCTOR), ['Mugisha'])
-        self.assertEqual(self.names(practice_type=Practice.INDEPENDENT), ['Akello'])
+        # practice_type is no longer a filter: the parameter is ignored.
+        self.assertEqual(self.names(practice_type=Practice.INDEPENDENT), ['Akello', 'Mugisha'])
         self.assertEqual(self.names(available='on'), ['Akello'])
         self.assertEqual(self.names(available_date=tomorrow().isoformat()), ['Akello'])
         self.assertEqual(self.names(q='mugi'), ['Mugisha'])
@@ -271,9 +276,10 @@ class ProfessionalSearchTests(PatientDashboardTestCase):
         self.assertContains(response, 'aria-expanded="false"')
         self.assertNotContains(response, 'filter-toggle-badge')
         # Every filter is still in the page (inside the closed panel).
-        for name in ('q', 'service', 'district', 'professional_title', 'practice_type',
+        for name in ('q', 'service', 'district', 'professional_title',
                      'available', 'available_date'):
             self.assertContains(response, f'name="{name}"')
+        self.assertNotContains(response, 'name="practice_type"')
 
     def test_badge_counts_active_panel_filters_and_values_are_kept(self):
         response = self.client.get(self.url, {
@@ -309,12 +315,15 @@ class ProfessionalSearchTests(PatientDashboardTestCase):
 
         response = self.client.get(self.url)
         for text in ('Grace Mugisha', 'Medical Doctor', 'Diploma in Nursing', '6 years experience',
-                     'Wakiso', 'Hospital-affiliated', 'Mengo Hospital', 'Independent', 'Verified',
+                     'Wakiso', 'Mengo Hospital', 'Verified',
                      reverse('patients:professional-detail', args=[self.mugisha.pk])):
             self.assertContains(response, text)
         for secret in (self.mugisha.user.email, '+256700000001', self.mugisha.registration_number,
                        'Private practice address'):
             self.assertNotContains(response, secret)
+        # The legacy practice_type label is not shown; approved affiliations are.
+        for legacy in ('Hospital-affiliated', 'Independent'):
+            self.assertNotContains(response, legacy)
 
     def test_cards_do_not_preview_services_but_the_profile_lists_them_all(self):
         # Service names also appear in the filter dropdown, so check the card markup itself.

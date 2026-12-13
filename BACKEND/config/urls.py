@@ -31,6 +31,8 @@ urlpatterns = [
     path('patient/', include('patients.urls')),
     path('professional/', include('professionals.urls')),
     path('administration/', include('administration.urls')),
+    path('payments/', include('payments.urls')),
+    path('messaging/', include('messaging.urls')),
     # Read-only JSON search for patients (no frontend pages yet).
     path('api/discovery/', include('discovery.urls')),
     # JSON API for the React frontend (client/), session login + CSRF.

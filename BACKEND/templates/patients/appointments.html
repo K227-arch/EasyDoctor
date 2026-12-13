@@ -1,0 +1,31 @@
+{% extends "patients/_layout.html" %}
+
+{% block title %}My Appointments | EasyDoctor{% endblock %}
+{% block page_title %}My Appointments{% endblock %}
+{% block page_heading %}My appointments{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Your home visit requests and their status.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-ed-primary" href="{% url 'patients:professionals' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> New request</a>{% endblock %}
+
+{% block page %}
+<nav class="status-tabs" aria-label="Filter by status">
+    {% for tab in tabs %}
+        <a class="status-tab {% if tab.value == status %}active{% endif %}"
+           href="{% url 'patients:appointments' %}{% if tab.value %}?status={{ tab.value }}{% endif %}"
+           {% if tab.value == status %}aria-current="page"{% endif %}>
+            {{ tab.label }} <span class="status-tab-count">{{ tab.count }}</span>
+        </a>
+    {% endfor %}
+</nav>
+
+<div class="appointment-list">
+    {% for appointment in appointments %}
+        <div class="ed-card appointment-item">{% include "patients/_appointment_card.html" with actions=True %}</div>
+    {% empty %}
+        <div class="empty-state">
+            <i class="bi bi-calendar2" aria-hidden="true"></i>
+            <p class="mb-3">{% if status %}You have no {{ status }} appointments.{% else %}You have not requested any appointments yet.{% endif %}</p>
+            <a class="btn btn-ed-primary btn-sm" href="{% url 'patients:professionals' %}">Find a professional</a>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

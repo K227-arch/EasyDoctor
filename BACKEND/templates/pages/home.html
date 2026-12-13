@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}EasyDoctor | Trusted Home Healthcare in Uganda{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+
+{# ---------------------------------------------------------------- Hero #}
+<section class="hero" id="top" aria-labelledby="hero-heading">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="eyebrow"><i class="bi bi-house-heart" aria-hidden="true"></i> Home healthcare in Uganda</span>
+                <h1 id="hero-heading" class="hero-title">
+                    Find Trusted Care.<br>
+                    <span class="text-forest">Connect with Professionals.</span>
+                </h1>
+                <p class="hero-lead">
+                    Access trusted healthcare professionals who bring quality healthcare
+                    services to your home.
+                </p>
+                <div class="hero-actions">
+                    {% include "partials/_link.html" with url=frontend_links.register label="Get Started" feature="Creating an account" classes="btn btn-ed-primary btn-lg" icon="bi-arrow-right" %}
+                    <a class="btn btn-ed-outline btn-lg" href="#services">Explore Services</a>
+                </div>
+                <ul class="hero-points">
+                    <li><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Verified professionals</li>
+                    <li><i class="bi bi-calendar2-check-fill" aria-hidden="true"></i> Visits at a time that suits you</li>
+                    <li><i class="bi bi-house-check-fill" aria-hidden="true"></i> Care in your own home</li>
+                </ul>
+            </div>
+            <div class="col-lg-6">
+                <figure class="hero-visual">
+                    <img src="{% static 'images/hero-home-visit.jpg' %}" width="664" height="577"
+                         class="hero-photo img-fluid" fetchpriority="high"
+                         alt="A healthcare professional in scrubs checks the blood pressure of a smiling older woman seated in a wheelchair at home.">
+                    <figcaption class="hero-badge hero-badge-top">
+                        <span class="hero-badge-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                        <span><strong>Verified</strong><small>Checked credentials</small></span>
+                    </figcaption>
+                    <div class="hero-badge hero-badge-bottom" aria-hidden="true">
+                        <span class="hero-badge-icon"><i class="bi bi-house-heart" aria-hidden="true"></i></span>
+                        <span><strong>Home visits</strong><small>Care where you are</small></span>
+                    </div>
+                </figure>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# --------------------------------------------------------------- About #}
+<section class="section section-light" id="about" aria-labelledby="about-heading">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5">
+                <span class="eyebrow">About EasyDoctor</span>
+                <h2 id="about-heading" class="section-title">Quality healthcare, brought to your door</h2>
+                <p class="section-lead">
+                    EasyDoctor connects patients with verified healthcare professionals who offer
+                    home healthcare services. Instead of travelling and waiting at a facility, you
+                    can find the right professional and receive care in the comfort of your home.
+                </p>
+                <p class="text-muted-ed mb-0">
+                    For healthcare professionals, EasyDoctor opens up flexible work: choose the
+                    services you offer, set your own availability and reach patients who need you.
+                </p>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <article class="ed-card h-100">
+                            <span class="icon-tile"><i class="bi bi-people" aria-hidden="true"></i></span>
+                            <h3 class="card-title-ed">For patients and families</h3>
+                            <ul class="check-list">
+                                <li>Professionals verified before they appear on EasyDoctor</li>
+                                <li>A wide range of care at home</li>
+                                <li>Visits at a time that works for you</li>
+                            </ul>
+                        </article>
+                    </div>
+                    <div class="col-md-6">
+                        <article class="ed-card h-100">
+                            <span class="icon-tile"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
+                            <h3 class="card-title-ed">For healthcare professionals</h3>
+                            <ul class="check-list">
+                                <li>Flexible work that fits your schedule</li>
+                                <li>Offer the services within your scope</li>
+                                <li>Connect with patients in your area</li>
+                            </ul>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# ------------------------------------------------------------ Services #}
+<section class="section" id="services" aria-labelledby="services-heading">
+    <div class="container">
+        <div class="section-header">
+            <span class="eyebrow">Home healthcare services</span>
+            <h2 id="services-heading" class="section-title">Care for every stage of life</h2>
+            <p class="section-lead">
+                Choose from a range of services delivered by qualified professionals in your home.
+            </p>
+        </div>
+
+        {% if service_categories %}
+            <div class="row g-4">
+                {% for category in service_categories %}
+                    <div class="col-sm-6 col-md-4">
+                        <article class="ed-card service-card h-100">
+                            <span class="icon-tile"><i class="bi {{ category.icon }}" aria-hidden="true"></i></span>
+                            <h3 class="card-title-ed">{{ category.name }}</h3>
+                            {% if category.description %}
+                                <p class="service-description">{{ category.description|truncatewords:22 }}</p>
+                            {% elif category.highlights %}
+                                <ul class="service-highlights">
+                                    {% for highlight in category.highlights %}
+                                        <li>{{ highlight }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </article>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-clipboard2-heart" aria-hidden="true"></i>
+                <p class="mb-0">Our home healthcare services will be listed here soon.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+{# -------------------------------------------------------- How it works #}
+<section class="section section-light" id="how-it-works" aria-labelledby="how-heading">
+    <div class="container">
+        <div class="section-header">
+            <span class="eyebrow">How it works</span>
+            <h2 id="how-heading" class="section-title">Care at home in three simple steps</h2>
+        </div>
+
+        <ol class="steps row g-4 list-unstyled">
+            <li class="col-md-4">
+                <div class="step ed-card h-100">
+                    <span class="step-number" aria-hidden="true">1</span>
+                    <span class="icon-tile"><i class="bi bi-search-heart" aria-hidden="true"></i></span>
+                    <h3 class="card-title-ed">Find a Service</h3>
+                    <p class="mb-0">Choose the healthcare service you need.</p>
+                </div>
+            </li>
+            <li class="col-md-4">
+                <div class="step ed-card h-100">
+                    <span class="step-number" aria-hidden="true">2</span>
+                    <span class="icon-tile"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+                    <h3 class="card-title-ed">Connect with a Professional</h3>
+                    <p class="mb-0">Browse verified professionals offering that service.</p>
+                </div>
+            </li>
+            <li class="col-md-4">
+                <div class="step ed-card h-100">
+                    <span class="step-number" aria-hidden="true">3</span>
+                    <span class="icon-tile"><i class="bi bi-calendar2-heart" aria-hidden="true"></i></span>
+                    <h3 class="card-title-ed">Book a Home Visit</h3>
+                    <p class="mb-0">Select an available time and request an appointment.</p>
+                </div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+{# ------------------------------------------------------ Call to action #}
+<section class="section" aria-labelledby="cta-heading">
+    <div class="container">
+        <div class="cta-panel">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <h2 id="cta-heading" class="cta-title">Ready for care at home, or ready to provide it?</h2>
+                    <p class="cta-text mb-0">
+                        Patients can find trusted professionals for home visits. Healthcare
+                        professionals can join EasyDoctor and work on their own schedule.
+                    </p>
+                </div>
+                <div class="col-lg-5">
+                    <div class="cta-actions">
+                        <a class="btn btn-ed-light btn-lg" href="#services">
+                            <i class="bi bi-search" aria-hidden="true"></i> Find Healthcare
+                        </a>
+                        {% include "partials/_link.html" with url=frontend_links.professional_register label="Join as a Professional" feature="Professional registration" classes="btn btn-ed-outline-light btn-lg" %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

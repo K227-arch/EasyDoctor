@@ -1,0 +1,52 @@
+{% extends "patients/_layout.html" %}
+{% load static %}
+
+{% block title %}Find Healthcare | EasyDoctor{% endblock %}
+{% block page_title %}Find Healthcare{% endblock %}
+{% block page_heading %}Home healthcare services{% endblock %}
+{% block page_intro %}<p class="app-page-intro">Choose the care you need to see the verified professionals who offer it.</p>{% endblock %}
+
+{% block page %}
+{% if categories %}
+    <div class="row g-4">
+        {% for category in categories %}
+            <div class="col-md-6 col-xxl-4">
+                {% with category_key=category.name|lower %}
+                {% if category_key == "elderly care and routine checkups" %}
+                <article class="ed-card service-card service-card--photo h-100 d-flex flex-column" id="category-{{ category.pk }}"
+                         style="--service-photo: url('{% static 'images/elderly_care.png' %}'); --service-photo-position: 50% 30%;">
+                {% else %}
+                <article class="ed-card service-card h-100 d-flex flex-column" id="category-{{ category.pk }}">
+                {% endif %}
+                {% endwith %}
+                    <span class="icon-tile"><i class="bi {{ category.icon }}" aria-hidden="true"></i></span>
+                    <h2 class="card-title-ed">{{ category.name }}</h2>
+                    {% if category.description %}
+                        <p class="service-description">{{ category.description|truncatewords:22 }}</p>
+                    {% endif %}
+                    {% if category.active_services %}
+                        <p class="service-explore-label">Explore services</p>
+                        <ul class="service-links">
+                            {% for service in category.active_services %}
+                                <li>
+                                    <a href="{% url 'patients:professionals' %}?service={{ service.pk }}">
+                                        <span>{{ service.name }}</span>
+                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted-ed mb-0">No services are offered in this category yet.</p>
+                    {% endif %}
+                </article>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <i class="bi bi-clipboard2-heart" aria-hidden="true"></i>
+        <p class="mb-0">Home healthcare services will be listed here soon.</p>
+    </div>
+{% endif %}
+{% endblock %}

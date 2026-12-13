@@ -94,7 +94,7 @@ def delete_slot(acting_user, slot):
 
 
 def bookable_slots(professional=None):
-    """Slots patients may see: upcoming, available, and of a currently verified professional."""
+    """Slots patients may see: upcoming, available, and of a professional eligible for bookings."""
     slots = AvailabilitySlot.objects.bookable().select_related('professional__user')
     if professional is not None:
         slots = slots.filter(professional=professional)
